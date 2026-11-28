@@ -81,18 +81,31 @@ export async function getConnectUrl(
   stateToken: string
 ): Promise<string> {
   const { appUrl } = getConfig();
-  const redirectUri = `${appUrl}/api/social/callback`;
+  const redirectUrl = `${appUrl}/api/social/callback?state=${encodeURIComponent(stateToken)}`;
+  const zernioPlatform = platform === 'x' ? 'twitter' : platform;
 
-  const data = await zernioFetch<{ url?: string; connectUrl?: string }>('/connect/url', {
-    method: 'POST',
-    body: JSON.stringify({
-      platform,
-      redirect_uri: redirectUri,
-      state: stateToken,
-    }),
+  // Zernio requires a profileId on GET /connect/{platform}
+  const profilesRes = await zernioFetch<{
+    profiles?: Array<{ _id?: string; id?: string }>;
+    data?: Array<{ _id?: string; id?: string }>;
+  }>('/profiles');
+  const profiles = profilesRes.profiles || profilesRes.data || [];
+  const profileId = profiles[0]?._id || profiles[0]?.id;
+
+  if (!profileId) {
+    throw new Error('No Zernio profile found. Create a profile in Zernio first.');
+  }
+
+  const params = new URLSearchParams({
+    profileId,
+    redirect_url: redirectUrl,
   });
 
-  const url = data.url || data.connectUrl;
+  const data = await zernioFetch<{ authUrl?: string; url?: string; connectUrl?: string }>(
+    `/connect/${zernioPlatform}?${params.toString()}`
+  );
+
+  const url = data.authUrl || data.url || data.connectUrl;
   if (!url) {
     throw new Error('Zernio API did not return an OAuth connect URL');
   }
