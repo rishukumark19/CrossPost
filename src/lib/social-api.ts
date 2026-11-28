@@ -121,34 +121,49 @@ export async function verifyAndExchangeCallback(params: {
   accountId?: string | null;
   platform: SocialPlatform;
 }): Promise<ConnectedSocialAccount> {
-  const data = await zernioFetch<{
-    id?: string;
-    account_id?: string;
-    platform?: string;
-    name?: string;
-    username?: string;
-    handle?: string;
-    avatar_url?: string;
-  }>('/connect/callback', {
-    method: 'POST',
-    body: JSON.stringify({
-      code: params.code,
-      account_id: params.accountId,
-      platform: params.platform,
-    }),
-  });
+  const zernioPlatform = params.platform === 'x' ? 'twitter' : params.platform;
 
-  const providerAccountId = data.account_id || data.id;
+  const accountsRes = await zernioFetch<{
+    accounts?: Array<{
+      _id?: string;
+      id?: string;
+      platform?: string;
+      username?: string;
+      displayName?: string;
+      name?: string;
+      profilePicture?: string;
+      avatarUrl?: string;
+    }>;
+    data?: Array<{
+      _id?: string;
+      id?: string;
+      platform?: string;
+      username?: string;
+      displayName?: string;
+      name?: string;
+      profilePicture?: string;
+      avatarUrl?: string;
+    }>;
+  }>('/accounts');
+
+  const accounts = accountsRes.accounts || accountsRes.data || [];
+  const matched =
+    (params.accountId
+      ? accounts.find((a) => (a._id || a.id) === params.accountId)
+      : undefined) ||
+    accounts.find((a) => a.platform === zernioPlatform || a.platform === params.platform);
+
+  const providerAccountId = matched?._id || matched?.id || params.accountId;
   if (!providerAccountId) {
-    throw new Error('Zernio callback did not return a provider account ID');
+    throw new Error('Zernio callback did not return a connected account');
   }
 
   return {
     providerAccountId,
     platform: params.platform,
-    accountName: data.name || data.username || 'Connected Account',
-    accountHandle: data.handle || data.username || null,
-    avatarUrl: data.avatar_url || null,
+    accountName: matched?.displayName || matched?.name || matched?.username || 'Connected Account',
+    accountHandle: matched?.username || null,
+    avatarUrl: matched?.profilePicture || matched?.avatarUrl || null,
   };
 }
 

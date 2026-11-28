@@ -6,7 +6,7 @@ export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const stateToken = searchParams.get('state');
   const code = searchParams.get('code');
-  const accountId = searchParams.get('account_id');
+  const accountId = searchParams.get('accountId') || searchParams.get('account_id');
   const errorParam = searchParams.get('error');
 
   if (errorParam) {
