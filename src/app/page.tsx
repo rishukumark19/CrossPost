@@ -8,7 +8,7 @@ const FEATURES = [
   },
   {
     title: 'Write once, publish everywhere',
-    body: 'Pick your channels, compose once, and CrossPost handles the rest across every selected platform.',
+    body: 'Pick your channels, compose once, and QDrop handles the rest across every selected platform.',
   },
   {
     title: 'Schedule with confidence',
@@ -56,7 +56,7 @@ export default function HomePage() {
       {/* Nav */}
       <header className="border-b border-white/[0.06] sticky top-0 z-40 bg-[#0a0a0a]/90 backdrop-blur-sm">
         <div className="max-w-5xl mx-auto px-5 h-14 flex items-center justify-between">
-          <span className="text-sm font-semibold tracking-tight">CrossPost</span>
+          <span className="text-sm font-semibold tracking-tight">QDrop</span>
           <nav className="hidden sm:flex items-center gap-7 text-[13px] text-zinc-400">
             <a href="#features" className="hover:text-white transition-colors">Features</a>
             <a href="#pricing" className="hover:text-white transition-colors">Pricing</a>
@@ -85,7 +85,7 @@ export default function HomePage() {
             One place for all<br className="hidden sm:block" /> your social channels.
           </h1>
           <p className="text-zinc-400 text-base sm:text-lg max-w-xl mx-auto leading-relaxed mb-9">
-            CrossPost lets you connect multiple accounts per platform and publish to all of them from a single composer. No agency software. No API keys.
+            QDrop lets you connect multiple accounts per platform and publish to all of them from a single composer. No agency software. No API keys.
           </p>
           <Link
             href="/login"
@@ -178,7 +178,7 @@ export default function HomePage() {
       {/* Footer */}
       <footer className="border-t border-white/[0.05] py-8 px-5">
         <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-zinc-500">
-          <span>© {new Date().getFullYear()} CrossPost</span>
+          <span>© {new Date().getFullYear()} QDrop</span>
           <div className="flex items-center gap-5">
             <Link href="/privacy" className="hover:text-zinc-300 transition-colors">Privacy</Link>
             <Link href="/terms" className="hover:text-zinc-300 transition-colors">Terms</Link>

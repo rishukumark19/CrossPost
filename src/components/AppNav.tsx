@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
+import { Logo } from '@/components/Logo';
 
 const NAV = [
   { href: '/compose', label: 'Compose' },
@@ -26,8 +27,8 @@ export function AppNav() {
     <header className="border-b border-white/[0.06] bg-[#0a0a0a]/90 backdrop-blur-sm sticky top-0 z-30">
       <div className="max-w-5xl mx-auto px-5 h-13 flex items-center justify-between gap-6">
         <div className="flex items-center gap-6">
-          <Link href="/compose" className="text-sm font-semibold tracking-tight text-white shrink-0">
-            CrossPost
+          <Link href="/compose" className="shrink-0">
+            <Logo />
           </Link>
           <nav className="flex items-center gap-0.5">
             {NAV.map(({ href, label }) => {

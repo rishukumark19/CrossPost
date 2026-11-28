@@ -70,7 +70,7 @@ export default function LoginPage() {
     <div className="min-h-screen bg-[#0a0a0a] text-zinc-100 flex">
       {/* Left panel — desktop only */}
       <div className="hidden lg:flex flex-col justify-between w-1/2 border-r border-white/[0.06] p-12">
-        <Link href="/" className="text-sm font-semibold tracking-tight text-white">CrossPost</Link>
+        <Link href="/" className="text-sm font-semibold tracking-tight text-white">QDrop</Link>
         <div>
           <h2 className="text-3xl font-bold tracking-tight mb-4 text-white">
             All your channels.<br />One composer.
@@ -79,13 +79,13 @@ export default function LoginPage() {
             Connect multiple Instagram, YouTube, X, and Facebook accounts — no API keys, no bloated dashboards.
           </p>
         </div>
-        <p className="text-xs text-zinc-600">© {new Date().getFullYear()} CrossPost</p>
+        <p className="text-xs text-zinc-600">© {new Date().getFullYear()} QDrop</p>
       </div>
 
       {/* Right panel */}
       <div className="flex-1 flex flex-col items-center justify-center px-5 py-14">
         <Link href="/" className="lg:hidden text-sm font-semibold tracking-tight text-white mb-10">
-          CrossPost
+          QDrop
         </Link>
 
         <div className="w-full max-w-[360px]">

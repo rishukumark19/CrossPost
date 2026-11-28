@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'CrossPost — Multi-Channel Social Publishing',
+  title: 'QDrop — Multi-Channel Social Publishing',
   description:
     'Connect multiple Instagram, YouTube, X, and Facebook accounts. Write once, publish everywhere.',
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://qdrop.live'),
