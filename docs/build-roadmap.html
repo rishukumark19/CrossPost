@@ -657,6 +657,213 @@
 </section>
 
 <!-- ═══════════════════════════════════════════════════════ -->
+<section id="ai-prompt">
+  <h2><span class="icon">🤖</span> AI System Prompt — Read This First</h2>
+  <div class="alert info"><span class="alert-icon">ℹ</span> Copy the block below and paste it as your first message to any AI assistant (or add to your system prompt) before asking it to work on this codebase.</div>
+
+  <div class="code-label">AI Context Prompt — QDrop Production App</div>
+  <pre><code>You are working on QDrop (https://qdrop.live) — a production multi-account social media publishing SaaS.
+Read this entire context before touching anything.
+
+════════════════════════════════════════
+WHAT IT IS
+════════════════════════════════════════
+QDrop lets users connect multiple Instagram, YouTube, X, and Facebook accounts and publish posts
+to all of them from one compose screen. No API keys required from users — it's all handled server-side.
+
+════════════════════════════════════════
+TECH STACK
+════════════════════════════════════════
+- Framework: Next.js 14 App Router (src/ directory, TypeScript)
+- Auth + DB: Supabase (project: ohkanrwxdoaklcwxbnmy, project name: react-jd)
+- Social API: Zernio REST API (https://zernio.com/api/v1)
+- Hosting: Vercel (project: crosspost, prj_958hUIOtl35pFxEY9vdkCcLHZZEi)
+- Email: Resend via Supabase Custom SMTP → noreply@qdrop.live
+- Payments: Razorpay (test keys currently)
+- Domain: qdrop.live (registered at Name.com)
+- Styling: Tailwind CSS
+
+════════════════════════════════════════
+FILE MAP — WHAT DOES WHAT
+════════════════════════════════════════
+src/lib/supabase/client.ts     → Browser-side Supabase client
+src/lib/supabase/server.ts     → Server-side Supabase client (with cookie handling)
+src/lib/supabase/admin.ts      → Admin client (service role key, bypasses RLS — server only)
+src/lib/social-api.ts          → ALL Zernio API calls live here. To replace Zernio, only edit this file.
+src/middleware.ts              → Route protection — redirects unauthenticated users to /login
+src/components/AppNav.tsx      → Top nav (authenticated pages)
+src/components/Logo.tsx        → QDrop logo component (SVG icon + "QDrop" text)
+
+API Routes:
+src/app/api/social/connect/route.ts     → GET: starts OAuth flow, creates state token, returns Zernio authUrl
+src/app/api/social/callback/route.ts    → GET: Zernio OAuth redirect handler, saves account to DB
+src/app/api/social/accounts/route.ts    → GET: list user's connected social accounts
+src/app/api/social/accounts/[id]/route.ts → DELETE: disconnect a social account
+src/app/api/posts/route.ts              → GET: list posts, POST: publish via Zernio
+src/app/api/posts/[id]/route.ts         → GET/DELETE: single post
+src/app/api/webhooks/social/route.ts    → POST: Zernio webhook (post published/failed status updates)
+src/app/api/webhooks/billing/route.ts   → POST: Razorpay payment webhook
+src/app/auth/callback/route.ts          → GET: Supabase auth code exchange → redirect to /compose
+
+UI Pages:
+/            → Landing page (Logo, features, pricing)
+/login       → Email OTP (6-digit) + Google OAuth
+/accounts    → Connect/disconnect social accounts
+/compose     → Write + publish posts to multiple accounts
+/posts       → Post history
+/billing     → Plan info + Razorpay upgrade
+/privacy     → Privacy policy (required for Meta + Google)
+/terms       → Terms of service (required for Meta + Google)
+
+════════════════════════════════════════
+DATABASE (Supabase PostgreSQL)
+════════════════════════════════════════
+Tables (all with RLS enabled — users see only their own rows):
+- profiles         → user profile, plan_tier, max_accounts (default: 2 for free plan)
+- social_accounts  → connected platform accounts (provider_account_id, platform, account_name, is_active)
+- oauth_states     → one-time-use CSRF state tokens for OAuth (expires in 10 min)
+- posts            → post records with status (scheduled / published / failed)
+
+Storage bucket: post-media (for image/video uploads)
+
+Admin client (admin.ts) uses SUPABASE_SERVICE_ROLE_KEY and bypasses RLS. Never expose to client.
+
+════════════════════════════════════════
+HOW SOCIAL CONNECT WORKS (Zernio)
+════════════════════════════════════════
+1. User clicks "+ Instagram" on /accounts
+2. GET /api/social/connect?platform=instagram called
+3. Server creates one-time state_token in oauth_states table (expires 10 min)
+4. Calls Zernio: GET /v1/connect/instagram?profileId={id}&redirect_url=https://qdrop.live/api/social/callback?state={token}
+   IMPORTANT: platform "x" maps to "twitter" in Zernio API calls
+   IMPORTANT: Get profileId first via GET /v1/profiles (take first profile._id or .id)
+5. Zernio returns { authUrl: "..." } → browser is redirected there
+6. User approves on Meta/Google/etc OAuth screen
+7. Zernio redirects to /api/social/callback?state={token}
+   IMPORTANT: Zernio does NOT pass a "code" param — token exchange is done by Zernio server-side
+8. Callback: verifies state token, calls GET /v1/accounts to find newly connected account
+9. Upserts to social_accounts table on conflict (provider_account_id)
+10. Redirects to /accounts?connected=instagram
+
+════════════════════════════════════════
+HOW PUBLISHING WORKS (Zernio)
+════════════════════════════════════════
+Zernio's POST /v1/posts expects camelCase (NOT snake_case):
+{
+  "content": "caption text",
+  "platforms": [{ "platform": "instagram", "accountId": "zernio_account_id" }],
+  "mediaItems": [{ "type": "image", "url": "https://..." }],
+  "publishNow": true
+}
+IMPORTANT: Instagram does NOT support text-only posts. Always include at least 1 image or video.
+IMPORTANT: "platforms" is an array of objects, not "account_ids". "publishNow" not "publish_now". "mediaItems" not "media_urls".
+IMPORTANT: Get the platform string for each accountId via GET /v1/accounts first.
+
+════════════════════════════════════════
+KEY ENVIRONMENT VARIABLES
+════════════════════════════════════════
+NEXT_PUBLIC_SUPABASE_URL          → https://ohkanrwxdoaklcwxbnmy.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY     → Supabase anon/public key
+SUPABASE_SERVICE_ROLE_KEY         → Supabase service role key (server-only, never expose)
+SOCIAL_API_KEY                    → Zernio API key (Bearer token)
+SOCIAL_API_BASE_URL               → https://zernio.com/api/v1
+RAZORPAY_KEY_ID                   → Razorpay key ID (test: rzp_test_...)
+RAZORPAY_KEY_SECRET               → Razorpay secret (server-only)
+NEXT_PUBLIC_APP_URL               → https://qdrop.live (prod) / http://localhost:3000 (dev)
+
+All 8 vars are synced to Vercel. After changing env vars on Vercel, always Redeploy.
+
+════════════════════════════════════════
+KNOWN BUGS ALREADY FIXED (DO NOT REPEAT)
+════════════════════════════════════════
+❌ WRONG: Calling POST /v1/connect/url with platform + redirect_uri in body
+✅ FIXED: Call GET /v1/connect/{platform}?profileId=...&redirect_url=...
+
+❌ WRONG: Reading "url" or "connectUrl" from Zernio connect response
+✅ FIXED: Read "authUrl" from the response
+
+❌ WRONG: Calling POST /v1/connect/callback with code param after OAuth redirect
+✅ FIXED: Zernio completes exchange server-side. After redirect, call GET /v1/accounts to find newly connected account.
+
+❌ WRONG: Sending snake_case to POST /v1/posts (account_ids, publish_now, media_urls)
+✅ FIXED: Use camelCase (platforms array, publishNow, mediaItems)
+
+❌ WRONG: Supabase Site URL not set → Google OAuth loops back to /login
+✅ FIXED: Supabase → Authentication → URL Configuration → Site URL = https://qdrop.live + add https://qdrop.live/** to Redirect URLs
+
+❌ WRONG: Building with stale .next cache after adding new components
+✅ FIXED: Run: Remove-Item -Recurse -Force .next && npm run build
+
+════════════════════════════════════════
+KEY EXTERNAL SERVICES & CONFIG
+════════════════════════════════════════
+Zernio Dashboard:
+  - OAuth Callback URL: https://qdrop.live/api/social/callback
+  - Webhook URL: https://qdrop.live/api/webhooks/social
+
+Supabase Auth:
+  - Custom SMTP: smtp.resend.com port 465, user: resend, password: Resend API key
+  - Sender email: noreply@qdrop.live (domain verified in Resend)
+  - Site URL: https://qdrop.live
+  - Redirect URLs: https://qdrop.live/**
+
+Google OAuth (Google Cloud Console, project: CrossPost):
+  - Client ID: 347520859323-2qaqamgc9cse9a0mfsj87tcjfj5v2e57.apps.googleusercontent.com
+  - Authorized redirect URI: https://ohkanrwxdoaklcwxbnmy.supabase.co/auth/v1/callback
+  - STATUS: Audience still in test mode → needs "Publish App" to allow all Google users
+
+Meta App (App ID: 1109170791950034, name: QDrop):
+  - Business portfolio: Crosstech (ID: 1879221789736238)
+  - OAuth redirect URIs configured: https://qdrop.live/api/social/callback
+  - STATUS: App Review NOT submitted yet — currently test mode only
+  - To unlock $0/account direct Meta API: submit Business Verification + App Review
+
+Resend domain (qdrop.live):
+  - STATUS: Verified ✓, Resend Forge: Ready
+  - DNS records added to Name.com via API (DKIM, SPF CNAMEs, DMARC)
+
+════════════════════════════════════════
+WHAT'S LEFT TO DO (in priority order)
+════════════════════════════════════════
+1. [HIGH] Google Cloud → Audience → Publish App (allow all Google users to sign in, not just test users)
+2. [MED]  Meta Business Verification → submit 1 doc (Udyam/MSME/GST/bank statement)
+3. [MED]  Meta App Review → screencast of connect + publish flow → unlocks $0/account Instagram/Facebook
+4. [MED]  YouTube Data API v3 → enable in Google Cloud → verify OAuth → scope: youtube.upload
+5. [MED]  Gate free-tier users (Zernio charges per connected account — free users who connect = your Zernio bill)
+6. [MED]  Razorpay: switch to live keys when ready to charge real users
+7. [LOW]  Supabase SMTP sender name: set to "QDrop"
+8. [LOW]  DMARC: change p=none → p=quarantine once emails are confirmed working
+
+════════════════════════════════════════
+COST MODEL
+════════════════════════════════════════
+Current (personal, 2 IG accounts): $0/mo
+Zernio pricing: $6/account (3-10), $3/account (11-100), $1/account (101-2000)
+Vercel: $0 (Hobby) → $20/mo (Pro, when needed)
+Supabase: $0 (Free) → $25/mo (Pro, when >500MB DB or >50k MAU)
+Resend: $0 (Free 3k/mo) → $20/mo (50k/mo)
+Razorpay: 2.36% per transaction (2% + 18% GST)
+
+Break-even as SaaS: ~3-5 paid users on a Pro plan covers all infra.
+Long-term cost reduction: replace Zernio with direct Meta/YouTube APIs ($0/account) after App Review.
+
+════════════════════════════════════════
+DEPLOY WORKFLOW
+════════════════════════════════════════
+1. Edit code locally
+2. npm run build (verify no errors before pushing)
+3. git add . && git commit -m "message" && git push
+4. Vercel auto-deploys from main branch (GitHub: rishukumark19/CrossPost)
+5. If env vars changed on Vercel: manually Redeploy in Vercel dashboard
+
+Always run npm run build locally before pushing — Vercel deploys same build.
+On Windows PowerShell, use Remove-Item -Recurse -Force .next to clear build cache if builds act weird.
+</code></pre>
+
+  <div class="alert success" style="margin-top:16px"><span class="alert-icon">✓</span> <strong>How to use this prompt:</strong> Open any AI assistant (ChatGPT, Claude, Gemini, Antigravity, etc.), paste the prompt above as your first message or into the system prompt box, then ask your question. The AI will have full context of the architecture, known bugs, correct Zernio API shapes, env vars, and what's left to do — without you needing to re-explain anything.</div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ -->
 <section id="next">
   <h2><span class="icon">🗒</span> What's Still To Do</h2>
   <table>
