@@ -8,32 +8,53 @@ import { Loader2 } from 'lucide-react';
 
 export default function LoginPage() {
   const router = useRouter();
-  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
+  const [step, setStep] = useState<'email' | 'otp'>('email');
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [otp, setOtp] = useState('');
   const [loading, setLoading] = useState(false);
   const [msg, setMsg] = useState<{ type: 'error' | 'info'; text: string } | null>(null);
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSendOtp(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
     setMsg(null);
     const supabase = createClient();
 
-    if (mode === 'signup') {
-      const { error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
-      });
-      if (error) setMsg({ type: 'error', text: error.message });
-      else setMsg({ type: 'info', text: 'Check your email to confirm your account.' });
+    const { error } = await supabase.auth.signInWithOtp({
+      email,
+      options: {
+        shouldCreateUser: true,
+      },
+    });
+
+    if (error) {
+      setMsg({ type: 'error', text: error.message });
     } else {
-      const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) setMsg({ type: 'error', text: error.message });
-      else { router.push('/compose'); router.refresh(); }
+      setStep('otp');
+      setMsg({ type: 'info', text: `We sent a 6-digit code to ${email}.` });
     }
     setLoading(false);
+  }
+
+  async function handleVerifyOtp(e: React.FormEvent) {
+    e.preventDefault();
+    setLoading(true);
+    setMsg(null);
+    const supabase = createClient();
+
+    const { error } = await supabase.auth.verifyOtp({
+      email,
+      token: otp.trim(),
+      type: 'email',
+    });
+
+    if (error) {
+      setMsg({ type: 'error', text: error.message });
+      setLoading(false);
+    } else {
+      router.push('/compose');
+      router.refresh();
+    }
   }
 
   async function handleGoogle() {
@@ -69,82 +90,108 @@ export default function LoginPage() {
 
         <div className="w-full max-w-[360px]">
           <h1 className="text-xl font-semibold text-white mb-1">
-            {mode === 'signin' ? 'Sign in' : 'Create account'}
+            {step === 'email' ? 'Sign in' : 'Enter verification code'}
           </h1>
           <p className="text-sm text-zinc-500 mb-7">
-            {mode === 'signin'
-              ? 'Welcome back.'
-              : 'Free plan included — 2 accounts, no card required.'}
+            {step === 'email'
+              ? 'No password needed — we’ll email you a 6-digit code.'
+              : `Check ${email} for your 6-digit login code.`}
           </p>
 
-          <button
-            onClick={handleGoogle}
-            disabled={loading}
-            className="w-full flex items-center justify-center gap-2.5 py-2.5 px-4 rounded-xl border border-white/[0.1] bg-white/[0.04] hover:bg-white/[0.08] text-sm text-zinc-200 font-medium transition-colors mb-5 disabled:opacity-50"
-          >
-            Continue with Google
-          </button>
+          {step === 'email' && (
+            <>
+              <button
+                onClick={handleGoogle}
+                disabled={loading}
+                className="w-full flex items-center justify-center gap-2.5 py-2.5 px-4 rounded-xl border border-white/[0.1] bg-white/[0.04] hover:bg-white/[0.08] text-sm text-zinc-200 font-medium transition-colors mb-5 disabled:opacity-50"
+              >
+                Continue with Google
+              </button>
 
-          <div className="relative mb-5">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-white/[0.07]" />
-            </div>
-            <div className="relative flex justify-center">
-              <span className="bg-[#0a0a0a] px-3 text-xs text-zinc-600">or</span>
-            </div>
-          </div>
-
-          <form onSubmit={handleSubmit} className="space-y-3">
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="Email"
-              className="w-full px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.1] text-sm placeholder:text-zinc-600 focus:outline-none focus:border-white/30 transition-colors"
-            />
-            <input
-              type="password"
-              required
-              minLength={6}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Password"
-              className="w-full px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.1] text-sm placeholder:text-zinc-600 focus:outline-none focus:border-white/30 transition-colors"
-            />
-
-            {msg && (
-              <div className={`text-xs px-3.5 py-3 rounded-xl border ${
-                msg.type === 'error'
-                  ? 'border-red-900/60 bg-red-950/30 text-red-400'
-                  : 'border-emerald-900/60 bg-emerald-950/30 text-emerald-400'
-              }`}>
-                {msg.text}
+              <div className="relative mb-5">
+                <div className="absolute inset-0 flex items-center">
+                  <div className="w-full border-t border-white/[0.07]" />
+                </div>
+                <div className="relative flex justify-center">
+                  <span className="bg-[#0a0a0a] px-3 text-xs text-zinc-600">or</span>
+                </div>
               </div>
-            )}
+            </>
+          )}
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-white text-zinc-950 text-sm font-medium hover:bg-zinc-100 transition-colors disabled:opacity-50"
-            >
-              {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-              {mode === 'signin' ? 'Sign in' : 'Create account'}
-            </button>
-          </form>
+          {step === 'email' ? (
+            <form onSubmit={handleSendOtp} className="space-y-3">
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                className="w-full px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.1] text-sm placeholder:text-zinc-600 focus:outline-none focus:border-white/30 transition-colors"
+              />
 
-          <p className="text-xs text-zinc-500 text-center mt-6">
-            {mode === 'signin' ? 'No account?' : 'Already have one?'}{' '}
-            <button
-              type="button"
-              onClick={() => { setMode(mode === 'signin' ? 'signup' : 'signin'); setMsg(null); }}
-              className="text-zinc-200 hover:text-white underline underline-offset-2"
-            >
-              {mode === 'signin' ? 'Sign up free' : 'Sign in'}
-            </button>
-          </p>
+              {msg && (
+                <div className={`text-xs px-3.5 py-3 rounded-xl border ${
+                  msg.type === 'error'
+                    ? 'border-red-900/60 bg-red-950/30 text-red-400'
+                    : 'border-emerald-900/60 bg-emerald-950/30 text-emerald-400'
+                }`}>
+                  {msg.text}
+                </div>
+              )}
 
-          <p className="text-[11px] text-zinc-600 text-center mt-4">
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-white text-zinc-950 text-sm font-medium hover:bg-zinc-100 transition-colors disabled:opacity-50"
+              >
+                {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+                Send 6-digit code
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={handleVerifyOtp} className="space-y-3">
+              <input
+                type="text"
+                inputMode="numeric"
+                required
+                maxLength={6}
+                value={otp}
+                onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
+                placeholder="123456"
+                className="w-full px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.1] text-sm tracking-widest text-center font-mono placeholder:text-zinc-600 focus:outline-none focus:border-white/30 transition-colors"
+              />
+
+              {msg && (
+                <div className={`text-xs px-3.5 py-3 rounded-xl border ${
+                  msg.type === 'error'
+                    ? 'border-red-900/60 bg-red-950/30 text-red-400'
+                    : 'border-emerald-900/60 bg-emerald-950/30 text-emerald-400'
+                }`}>
+                  {msg.text}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={loading || otp.length < 6}
+                className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-white text-zinc-950 text-sm font-medium hover:bg-zinc-100 transition-colors disabled:opacity-50"
+              >
+                {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+                Verify &amp; sign in
+              </button>
+
+              <button
+                type="button"
+                onClick={() => { setStep('email'); setOtp(''); setMsg(null); }}
+                className="w-full text-xs text-zinc-500 hover:text-zinc-300 py-1 transition-colors"
+              >
+                Use a different email
+              </button>
+            </form>
+          )}
+
+          <p className="text-[11px] text-zinc-600 text-center mt-6">
             By continuing you agree to our{' '}
             <Link href="/terms" className="underline underline-offset-2 hover:text-zinc-400">Terms</Link>
             {' '}and{' '}
