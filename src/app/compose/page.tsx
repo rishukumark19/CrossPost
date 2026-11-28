@@ -1,11 +1,11 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { AppNav } from '@/components/AppNav';
 import { createClient } from '@/lib/supabase/client';
-import { Upload, Send, Calendar, Loader2, X, AlertCircle } from 'lucide-react';
+import { X, Upload, Loader2, AlertCircle } from 'lucide-react';
 
 type Platform = 'instagram' | 'youtube' | 'x' | 'facebook';
 
@@ -17,71 +17,48 @@ interface SocialAccount {
   avatar_url: string | null;
 }
 
-const MAX_FILE_BYTES = 45 * 1024 * 1024; // 45 MB
-
 export default function ComposePage() {
   const router = useRouter();
   const [accounts, setAccounts] = useState<SocialAccount[]>([]);
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [selected, setSelected] = useState<string[]>([]);
   const [content, setContent] = useState('');
-  const [youtubeTitle, setYoutubeTitle] = useState('');
+  const [ytTitle, setYtTitle] = useState('');
   const [mediaUrl, setMediaUrl] = useState<string | null>(null);
   const [mediaType, setMediaType] = useState<'text' | 'image' | 'video'>('text');
   const [uploading, setUploading] = useState(false);
-  const [scheduleMode, setScheduleMode] = useState(false);
-  const [scheduledFor, setScheduledFor] = useState('');
+  const [scheduled, setScheduled] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch('/api/social/accounts')
-      .then((r) => r.json())
-      .then((data) => {
-        if (data.accounts) setAccounts(data.accounts);
-      })
-      .catch(() => {});
+    fetch('/api/social/accounts').then(r => r.json()).then(d => {
+      if (d.accounts) setAccounts(d.accounts);
+    });
   }, []);
 
-  function toggleAccount(id: string) {
-    setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-    );
+  function toggle(id: string) {
+    setSelected(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
   }
 
-  async function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
+  async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
-
-    if (file.size > MAX_FILE_BYTES) {
-      setError('File exceeds the 45 MB limit.');
-      return;
-    }
-
+    if (file.size > 45 * 1024 * 1024) { setError('File must be under 45 MB.'); return; }
     setUploading(true);
     setError(null);
-
     try {
       const supabase = createClient();
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-
-      if (!user) throw new Error('Not authenticated');
-
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Not signed in');
       const ext = file.name.split('.').pop() || 'bin';
       const path = `${user.id}/${Date.now()}.${ext}`;
-
-      const { error: uploadError } = await supabase.storage
-        .from('post-media')
-        .upload(path, file, { upsert: false });
-
-      if (uploadError) throw uploadError;
-
-      const { data: urlData } = supabase.storage.from('post-media').getPublicUrl(path);
-      setMediaUrl(urlData.publicUrl);
+      const { error: err } = await supabase.storage.from('post-media').upload(path, file);
+      if (err) throw err;
+      const { data } = supabase.storage.from('post-media').getPublicUrl(path);
+      setMediaUrl(data.publicUrl);
       setMediaType(file.type.startsWith('video/') ? 'video' : 'image');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Upload failed');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Upload failed');
     } finally {
       setUploading(false);
     }
@@ -89,18 +66,8 @@ export default function ComposePage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!selected.length) { setError('Select at least one account.'); return; }
     setError(null);
-
-    if (!selectedIds.length) {
-      setError('Select at least one account to post to.');
-      return;
-    }
-
-    if (scheduleMode && !scheduledFor) {
-      setError('Pick a date and time to schedule.');
-      return;
-    }
-
     setSubmitting(true);
     try {
       const res = await fetch('/api/posts', {
@@ -108,207 +75,146 @@ export default function ComposePage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           content,
-          youtubeTitle: youtubeTitle.trim() || null,
+          youtubeTitle: ytTitle || null,
           mediaUrls: mediaUrl ? [mediaUrl] : [],
           mediaType,
-          targetAccountIds: selectedIds,
-          scheduledFor: scheduleMode ? new Date(scheduledFor).toISOString() : null,
+          targetAccountIds: selected,
+          scheduledFor: scheduled ? new Date(scheduled).toISOString() : null,
         }),
       });
-
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to publish post');
-
+      if (!res.ok) throw new Error(data.error || 'Failed');
       router.push('/posts');
-      router.refresh();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to publish');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Failed to post');
       setSubmitting(false);
     }
   }
 
-  const selectedAccounts = accounts.filter((a) => selectedIds.includes(a.id));
-  const hasX = selectedAccounts.some((a) => a.platform === 'x');
-  const hasYouTube = selectedAccounts.some((a) => a.platform === 'youtube');
-  const xOverLimit = hasX && content.length > 280;
+  const hasX = accounts.filter(a => selected.includes(a.id)).some(a => a.platform === 'x');
+  const hasYT = accounts.filter(a => selected.includes(a.id)).some(a => a.platform === 'youtube');
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100">
+    <div className="min-h-screen bg-[#0a0a0a] text-zinc-100">
       <AppNav />
-
-      <main className="max-w-3xl mx-auto px-4 py-8">
-        <h1 className="text-2xl font-semibold tracking-tight mb-1">Create Post</h1>
-        <p className="text-sm text-zinc-400 mb-6">
-          Select your channels, write once, and publish or schedule everywhere.
-        </p>
+      <main className="max-w-2xl mx-auto px-5 py-10">
+        <h1 className="text-lg font-semibold text-white mb-7">New post</h1>
 
         {error && (
-          <div className="mb-6 p-3.5 rounded-lg border border-red-900 bg-red-950/40 text-red-300 text-sm flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 shrink-0" />
-            <span>{error}</span>
+          <div className="mb-5 flex items-center gap-2 px-4 py-3 rounded-xl border border-red-900/50 bg-red-950/20 text-red-400 text-sm">
+            <AlertCircle className="w-4 h-4 shrink-0" />{error}
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-6">
-          {/* Account Selector */}
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <label className="text-xs font-medium text-zinc-400 uppercase tracking-wider">
-                Target Accounts ({selectedIds.length} selected)
-              </label>
-              <Link href="/accounts" className="text-xs text-zinc-400 hover:text-white">
-                + Manage accounts
-              </Link>
-            </div>
-
-            {accounts.length === 0 ? (
-              <div className="p-4 rounded-xl border border-zinc-800 bg-zinc-900/40 text-sm text-zinc-400">
-                No connected accounts yet.{' '}
-                <Link href="/accounts" className="text-white underline">
-                  Connect an account
-                </Link>{' '}
-                first.
-              </div>
-            ) : (
+        {accounts.length === 0 ? (
+          <div className="text-center py-12 text-sm text-zinc-500">
+            No accounts connected.{' '}
+            <Link href="/accounts" className="text-zinc-200 underline underline-offset-2">Connect one first.</Link>
+          </div>
+        ) : (
+          <form onSubmit={handleSubmit} className="space-y-5">
+            {/* Account selector */}
+            <div>
+              <p className="text-xs font-medium text-zinc-500 mb-2.5">Post to</p>
               <div className="flex flex-wrap gap-2">
-                {accounts.map((acc) => {
-                  const selected = selectedIds.includes(acc.id);
+                {accounts.map(acc => {
+                  const on = selected.includes(acc.id);
                   return (
                     <button
                       key={acc.id}
                       type="button"
-                      onClick={() => toggleAccount(acc.id)}
-                      className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium border transition-colors ${
-                        selected
-                          ? 'bg-white text-zinc-950 border-white'
-                          : 'bg-zinc-900 text-zinc-300 border-zinc-800 hover:border-zinc-700'
+                      onClick={() => toggle(acc.id)}
+                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-[13px] font-medium transition-colors ${
+                        on
+                          ? 'border-white/30 bg-white/[0.1] text-white'
+                          : 'border-white/[0.08] bg-white/[0.03] text-zinc-400 hover:text-zinc-200'
                       }`}
                     >
-                      <span className="uppercase opacity-70">{acc.platform}</span>
-                      <span>{acc.account_handle ? `@${acc.account_handle}` : acc.account_name}</span>
+                      <span className="text-[10px] uppercase opacity-60">{acc.platform}</span>
+                      {acc.account_handle ? `@${acc.account_handle}` : acc.account_name}
                     </button>
                   );
                 })}
               </div>
-            )}
-          </div>
+            </div>
 
-          {/* Optional YouTube Title */}
-          {hasYouTube && (
+            {/* YT title */}
+            {hasYT && (
+              <div>
+                <p className="text-xs font-medium text-zinc-500 mb-2">YouTube title</p>
+                <input
+                  type="text"
+                  value={ytTitle}
+                  onChange={e => setYtTitle(e.target.value)}
+                  placeholder="Title for YouTube Shorts"
+                  className="w-full px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.08] text-sm placeholder:text-zinc-600 focus:outline-none focus:border-white/20 transition-colors"
+                />
+              </div>
+            )}
+
+            {/* Caption */}
             <div>
-              <label className="block text-xs font-medium text-zinc-400 uppercase tracking-wider mb-2">
-                YouTube Title (Optional)
-              </label>
-              <input
-                type="text"
-                value={youtubeTitle}
-                onChange={(e) => setYoutubeTitle(e.target.value)}
-                placeholder="Title for YouTube / Shorts"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-900/60 border border-zinc-800 text-sm focus:outline-none focus:border-zinc-600"
+              <div className="flex items-center justify-between mb-2">
+                <p className="text-xs font-medium text-zinc-500">Caption</p>
+                {hasX && (
+                  <span className={`text-xs ${content.length > 280 ? 'text-red-400' : 'text-zinc-600'}`}>
+                    {content.length}/280 for X
+                  </span>
+                )}
+              </div>
+              <textarea
+                rows={5}
+                value={content}
+                onChange={e => setContent(e.target.value)}
+                placeholder="Write your caption..."
+                className="w-full px-4 py-3 rounded-xl bg-white/[0.04] border border-white/[0.08] text-sm placeholder:text-zinc-600 focus:outline-none focus:border-white/20 transition-colors resize-none"
               />
             </div>
-          )}
 
-          {/* Caption */}
-          <div>
-            <div className="flex items-center justify-between mb-2">
-              <label className="text-xs font-medium text-zinc-400 uppercase tracking-wider">
-                Caption
-              </label>
-              <span className={`text-xs ${xOverLimit ? 'text-amber-400 font-medium' : 'text-zinc-500'}`}>
-                {content.length} chars {hasX && '(X limit: 280)'}
-              </span>
-            </div>
-            <textarea
-              rows={5}
-              value={content}
-              onChange={(e) => setContent(e.target.value)}
-              placeholder="Write your post caption..."
-              className="w-full px-3.5 py-3 rounded-xl bg-zinc-900/60 border border-zinc-800 text-sm focus:outline-none focus:border-zinc-600 resize-y"
-            />
-          </div>
-
-          {/* Media Upload */}
-          <div>
-            <label className="block text-xs font-medium text-zinc-400 uppercase tracking-wider mb-2">
-              Media (Image or Video, max 45 MB)
-            </label>
-
-            {mediaUrl ? (
-              <div className="relative inline-flex items-center gap-3 p-3 rounded-xl border border-zinc-800 bg-zinc-900/60">
-                <span className="text-xs text-zinc-300 uppercase font-medium">{mediaType}</span>
-                <span className="text-xs text-zinc-400 max-w-xs truncate">{mediaUrl}</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMediaUrl(null);
-                    setMediaType('text');
-                  }}
-                  className="p-1 rounded-md hover:bg-zinc-800 text-zinc-400 hover:text-white"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            ) : (
-              <label className="flex items-center justify-center gap-2 p-6 rounded-xl border border-dashed border-zinc-800 bg-zinc-900/30 hover:bg-zinc-900/60 cursor-pointer transition-colors text-sm text-zinc-400">
-                {uploading ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Uploading to storage...</span>
-                  </>
-                ) : (
-                  <>
-                    <Upload className="w-4 h-4" />
-                    <span>Click to upload image or video</span>
-                  </>
-                )}
-                <input
-                  type="file"
-                  accept="image/*,video/*"
-                  onChange={handleFileUpload}
-                  disabled={uploading}
-                  className="hidden"
-                />
-              </label>
-            )}
-          </div>
-
-          {/* Schedule Toggle & Submit */}
-          <div className="pt-2 border-t border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setScheduleMode(!scheduleMode)}
-                className={`flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium border transition-colors ${
-                  scheduleMode
-                    ? 'bg-zinc-800 border-zinc-600 text-white'
-                    : 'bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-zinc-200'
-                }`}
-              >
-                <Calendar className="w-4 h-4" />
-                <span>{scheduleMode ? 'Scheduling' : 'Schedule for later'}</span>
-              </button>
-
-              {scheduleMode && (
-                <input
-                  type="datetime-local"
-                  value={scheduledFor}
-                  onChange={(e) => setScheduledFor(e.target.value)}
-                  className="px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 text-xs text-zinc-200 focus:outline-none focus:border-zinc-600"
-                />
+            {/* Media */}
+            <div>
+              <p className="text-xs font-medium text-zinc-500 mb-2">Media <span className="text-zinc-700 font-normal">— optional, max 45 MB</span></p>
+              {mediaUrl ? (
+                <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-white/[0.08] bg-white/[0.03]">
+                  <span className="text-xs text-zinc-400 uppercase font-medium">{mediaType}</span>
+                  <span className="text-xs text-zinc-500 flex-1 truncate">{mediaUrl}</span>
+                  <button type="button" onClick={() => { setMediaUrl(null); setMediaType('text'); }} className="text-zinc-600 hover:text-zinc-300 transition-colors">
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              ) : (
+                <label className="flex items-center justify-center gap-2 py-7 rounded-xl border border-dashed border-white/[0.1] bg-white/[0.02] hover:bg-white/[0.04] cursor-pointer transition-colors text-sm text-zinc-600">
+                  {uploading
+                    ? <><Loader2 className="w-4 h-4 animate-spin" /> Uploading...</>
+                    : <><Upload className="w-4 h-4" /> Click to upload</>
+                  }
+                  <input type="file" accept="image/*,video/*" onChange={handleUpload} disabled={uploading} className="hidden" />
+                </label>
               )}
             </div>
 
-            <button
-              type="submit"
-              disabled={submitting || uploading}
-              className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-white text-zinc-950 hover:bg-zinc-200 text-sm font-medium transition-colors disabled:opacity-50"
-            >
-              {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-              <span>{scheduleMode ? 'Schedule Post' : 'Post Now'}</span>
-            </button>
-          </div>
-        </form>
+            {/* Schedule & submit */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
+              <div>
+                <p className="text-xs font-medium text-zinc-500 mb-2">Schedule <span className="text-zinc-700 font-normal">— leave empty to post now</span></p>
+                <input
+                  type="datetime-local"
+                  value={scheduled}
+                  onChange={e => setScheduled(e.target.value)}
+                  className="px-4 py-2 rounded-xl bg-white/[0.04] border border-white/[0.08] text-sm text-zinc-300 focus:outline-none focus:border-white/20 transition-colors"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={submitting || uploading}
+                className="sm:self-end flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white text-zinc-950 text-sm font-medium hover:bg-zinc-100 transition-colors disabled:opacity-50"
+              >
+                {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
+                {scheduled ? 'Schedule post' : 'Publish now'}
+              </button>
+            </div>
+          </form>
+        )}
       </main>
     </div>
   );

@@ -4,198 +4,151 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
-import { Layers, Loader2, Check } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 
 export default function LoginPage() {
   const router = useRouter();
-  const [isSignUp, setIsSignUp] = useState(false);
+  const [mode, setMode] = useState<'signin' | 'signup'>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
-  const [message, setMessage] = useState<{ type: 'error' | 'info'; text: string } | null>(null);
+  const [msg, setMsg] = useState<{ type: 'error' | 'info'; text: string } | null>(null);
 
-  async function handleEmailAuth(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
-    setMessage(null);
-
+    setMsg(null);
     const supabase = createClient();
 
-    if (isSignUp) {
+    if (mode === 'signup') {
       const { error } = await supabase.auth.signUp({
         email,
         password,
-        options: {
-          emailRedirectTo: `${window.location.origin}/auth/callback`,
-        },
+        options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
       });
-      if (error) {
-        setMessage({ type: 'error', text: error.message });
-      } else {
-        setMessage({
-          type: 'info',
-          text: 'Check your email for a confirmation link to finish signing up.',
-        });
-      }
+      if (error) setMsg({ type: 'error', text: error.message });
+      else setMsg({ type: 'info', text: 'Check your email to confirm your account.' });
     } else {
       const { error } = await supabase.auth.signInWithPassword({ email, password });
-      if (error) {
-        setMessage({ type: 'error', text: error.message });
-      } else {
-        router.push('/compose');
-        router.refresh();
-      }
+      if (error) setMsg({ type: 'error', text: error.message });
+      else { router.push('/compose'); router.refresh(); }
     }
-
     setLoading(false);
   }
 
-  async function handleGoogleAuth() {
+  async function handleGoogle() {
     setLoading(true);
-    setMessage(null);
     const supabase = createClient();
-    const { error } = await supabase.auth.signInWithOAuth({
+    await supabase.auth.signInWithOAuth({
       provider: 'google',
-      options: {
-        redirectTo: `${window.location.origin}/auth/callback`,
-      },
+      options: { redirectTo: `${window.location.origin}/auth/callback` },
     });
-    if (error) {
-      setMessage({ type: 'error', text: error.message });
-      setLoading(false);
-    }
   }
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-100 grid lg:grid-cols-2">
-      {/* Left Brand Panel */}
-      <div className="hidden lg:flex flex-col justify-between p-12 border-r border-zinc-900 bg-zinc-950">
-        <Link href="/" className="flex items-center gap-2 font-semibold text-lg">
-          <Layers className="w-6 h-6 text-white" />
-          <span>CrossPost</span>
-        </Link>
-
-        <div className="max-w-md">
-          <h2 className="text-3xl font-bold tracking-tight mb-4">
-            Publish everywhere in seconds.
+    <div className="min-h-screen bg-[#0a0a0a] text-zinc-100 flex">
+      {/* Left panel — desktop only */}
+      <div className="hidden lg:flex flex-col justify-between w-1/2 border-r border-white/[0.06] p-12">
+        <Link href="/" className="text-sm font-semibold tracking-tight text-white">CrossPost</Link>
+        <div>
+          <h2 className="text-3xl font-bold tracking-tight mb-4 text-white">
+            All your channels.<br />One composer.
           </h2>
-          <p className="text-zinc-400 text-sm leading-relaxed mb-8">
-            Connect multiple YouTube, Instagram, X, and Facebook accounts under one dashboard. No
-            API keys, no bloated workflows.
+          <p className="text-zinc-400 text-sm leading-relaxed max-w-sm">
+            Connect multiple Instagram, YouTube, X, and Facebook accounts — no API keys, no bloated dashboards.
           </p>
-          <ul className="space-y-3 text-sm text-zinc-300">
-            <li className="flex items-center gap-2.5">
-              <Check className="w-4 h-4 text-emerald-400" />
-              <span>Start free with 2 connected accounts</span>
-            </li>
-            <li className="flex items-center gap-2.5">
-              <Check className="w-4 h-4 text-emerald-400" />
-              <span>Schedule or post immediately across all channels</span>
-            </li>
-            <li className="flex items-center gap-2.5">
-              <Check className="w-4 h-4 text-emerald-400" />
-              <span>Per-account delivery status tracking</span>
-            </li>
-          </ul>
         </div>
-
-        <p className="text-xs text-zinc-500">© {new Date().getFullYear()} CrossPost</p>
+        <p className="text-xs text-zinc-600">© {new Date().getFullYear()} CrossPost</p>
       </div>
 
-      {/* Right Auth Card */}
-      <div className="flex flex-col items-center justify-center px-4 py-12">
-        <Link href="/" className="lg:hidden flex items-center gap-2 font-semibold text-lg mb-8">
-          <Layers className="w-6 h-6 text-white" />
-          <span>CrossPost</span>
+      {/* Right panel */}
+      <div className="flex-1 flex flex-col items-center justify-center px-5 py-14">
+        <Link href="/" className="lg:hidden text-sm font-semibold tracking-tight text-white mb-10">
+          CrossPost
         </Link>
 
-        <div className="w-full max-w-sm border border-zinc-800 bg-zinc-900/50 rounded-2xl p-6 sm:p-8">
-          <h1 className="text-xl font-semibold mb-1">
-            {isSignUp ? 'Create your account' : 'Welcome back'}
+        <div className="w-full max-w-[360px]">
+          <h1 className="text-xl font-semibold text-white mb-1">
+            {mode === 'signin' ? 'Sign in' : 'Create account'}
           </h1>
-          <p className="text-sm text-zinc-400 mb-6">
-            {isSignUp
-              ? 'Start with 2 free connected social accounts.'
-              : 'Sign in to manage your connected channels.'}
+          <p className="text-sm text-zinc-500 mb-7">
+            {mode === 'signin'
+              ? 'Welcome back.'
+              : 'Free plan included — 2 accounts, no card required.'}
           </p>
 
           <button
-            type="button"
-            onClick={handleGoogleAuth}
+            onClick={handleGoogle}
             disabled={loading}
-            className="w-full py-2.5 px-4 rounded-xl border border-zinc-700 bg-zinc-900 hover:bg-zinc-800 text-sm font-medium transition-colors flex items-center justify-center gap-2 mb-4 disabled:opacity-50"
+            className="w-full flex items-center justify-center gap-2.5 py-2.5 px-4 rounded-xl border border-white/[0.1] bg-white/[0.04] hover:bg-white/[0.08] text-sm text-zinc-200 font-medium transition-colors mb-5 disabled:opacity-50"
           >
             Continue with Google
           </button>
 
-          <div className="relative my-5">
+          <div className="relative mb-5">
             <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-zinc-800" />
+              <div className="w-full border-t border-white/[0.07]" />
             </div>
-            <div className="relative flex justify-center text-xs uppercase">
-              <span className="bg-zinc-900 px-2 text-zinc-500">or</span>
+            <div className="relative flex justify-center">
+              <span className="bg-[#0a0a0a] px-3 text-xs text-zinc-600">or</span>
             </div>
           </div>
 
-          <form onSubmit={handleEmailAuth} className="space-y-3.5">
-            <div>
-              <label className="block text-xs text-zinc-400 mb-1">Email</label>
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm focus:outline-none focus:border-zinc-600"
-              />
-            </div>
-            <div>
-              <label className="block text-xs text-zinc-400 mb-1">Password</label>
-              <input
-                type="password"
-                required
-                minLength={6}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-sm focus:outline-none focus:border-zinc-600"
-              />
-            </div>
+          <form onSubmit={handleSubmit} className="space-y-3">
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="Email"
+              className="w-full px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.1] text-sm placeholder:text-zinc-600 focus:outline-none focus:border-white/30 transition-colors"
+            />
+            <input
+              type="password"
+              required
+              minLength={6}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Password"
+              className="w-full px-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/[0.1] text-sm placeholder:text-zinc-600 focus:outline-none focus:border-white/30 transition-colors"
+            />
 
-            {message && (
-              <p
-                className={`text-xs p-3 rounded-xl border ${
-                  message.type === 'error'
-                    ? 'bg-red-950/50 border-red-900 text-red-300'
-                    : 'bg-emerald-950/50 border-emerald-900 text-emerald-300'
-                }`}
-              >
-                {message.text}
-              </p>
+            {msg && (
+              <div className={`text-xs px-3.5 py-3 rounded-xl border ${
+                msg.type === 'error'
+                  ? 'border-red-900/60 bg-red-950/30 text-red-400'
+                  : 'border-emerald-900/60 bg-emerald-950/30 text-emerald-400'
+              }`}>
+                {msg.text}
+              </div>
             )}
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full py-2.5 px-4 rounded-xl bg-white text-zinc-950 hover:bg-zinc-200 text-sm font-medium transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+              className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-white text-zinc-950 text-sm font-medium hover:bg-zinc-100 transition-colors disabled:opacity-50"
             >
               {loading && <Loader2 className="w-4 h-4 animate-spin" />}
-              {isSignUp ? 'Create account' : 'Sign in'}
+              {mode === 'signin' ? 'Sign in' : 'Create account'}
             </button>
           </form>
 
-          <p className="text-xs text-zinc-400 text-center mt-6">
-            {isSignUp ? 'Already have an account?' : "Don't have an account?"}{' '}
+          <p className="text-xs text-zinc-500 text-center mt-6">
+            {mode === 'signin' ? 'No account?' : 'Already have one?'}{' '}
             <button
               type="button"
-              onClick={() => {
-                setIsSignUp(!isSignUp);
-                setMessage(null);
-              }}
-              className="text-white hover:underline font-medium"
+              onClick={() => { setMode(mode === 'signin' ? 'signup' : 'signin'); setMsg(null); }}
+              className="text-zinc-200 hover:text-white underline underline-offset-2"
             >
-              {isSignUp ? 'Sign in' : 'Sign up'}
+              {mode === 'signin' ? 'Sign up free' : 'Sign in'}
             </button>
+          </p>
+
+          <p className="text-[11px] text-zinc-600 text-center mt-4">
+            By continuing you agree to our{' '}
+            <Link href="/terms" className="underline underline-offset-2 hover:text-zinc-400">Terms</Link>
+            {' '}and{' '}
+            <Link href="/privacy" className="underline underline-offset-2 hover:text-zinc-400">Privacy Policy</Link>.
           </p>
         </div>
       </div>

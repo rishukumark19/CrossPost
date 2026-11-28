@@ -1,28 +1,17 @@
 import type { Metadata } from 'next';
 import './globals.css';
-import { GoogleAuthHeader } from '@/components/GoogleAuthHeader';
-import { getCurrentUser } from '@/lib/auth';
 
 export const metadata: Metadata = {
-  title: 'InstaMulti - Multi-Account Instagram Instant Broadcaster',
-  description: 'Multi-account Instagram publishing platform with Google Sign-In and 1-click broadcast.',
+  title: 'CrossPost — Multi-Channel Social Publishing',
+  description:
+    'Connect multiple Instagram, YouTube, X, and Facebook accounts. Write once, publish everywhere.',
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://qdrop.live'),
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  const currentUser = getCurrentUser();
-
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className="dark">
-      <body className="bg-[#090d16] text-[#dae2fd] min-h-screen flex flex-col antialiased selection:bg-rose-500 selection:text-white">
-        <GoogleAuthHeader currentUser={currentUser} />
-        <main className="flex-1 flex flex-col w-full">
-          {children}
-        </main>
-      </body>
+      <body className="bg-[#0a0a0a] text-zinc-100 antialiased">{children}</body>
     </html>
   );
 }

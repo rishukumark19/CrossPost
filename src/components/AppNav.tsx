@@ -3,63 +3,56 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
-import { Layers, PenSquare, CalendarClock, Users, CreditCard, LogOut } from 'lucide-react';
 
-const NAV_ITEMS = [
-  { href: '/compose', label: 'Compose', icon: PenSquare },
-  { href: '/posts', label: 'Posts', icon: CalendarClock },
-  { href: '/accounts', label: 'Accounts', icon: Users },
-  { href: '/billing', label: 'Billing', icon: CreditCard },
+const NAV = [
+  { href: '/compose', label: 'Compose' },
+  { href: '/posts', label: 'Posts' },
+  { href: '/accounts', label: 'Accounts' },
+  { href: '/billing', label: 'Billing' },
 ];
 
 export function AppNav() {
   const pathname = usePathname();
   const router = useRouter();
 
-  async function handleSignOut() {
+  async function signOut() {
     const supabase = createClient();
     await supabase.auth.signOut();
-    router.push('/login');
+    router.push('/');
     router.refresh();
   }
 
   return (
-    <header className="border-b border-zinc-800 bg-zinc-950/90 backdrop-blur sticky top-0 z-30">
-      <div className="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between">
+    <header className="border-b border-white/[0.06] bg-[#0a0a0a]/90 backdrop-blur-sm sticky top-0 z-30">
+      <div className="max-w-5xl mx-auto px-5 h-13 flex items-center justify-between gap-6">
         <div className="flex items-center gap-6">
-          <Link href="/compose" className="flex items-center gap-2 font-semibold text-zinc-100 tracking-tight">
-            <Layers className="w-5 h-5 text-white" />
-            <span>CrossPost</span>
+          <Link href="/compose" className="text-sm font-semibold tracking-tight text-white shrink-0">
+            CrossPost
           </Link>
-
-          <nav className="flex items-center gap-1">
-            {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+          <nav className="flex items-center gap-0.5">
+            {NAV.map(({ href, label }) => {
               const active = pathname === href || pathname.startsWith(`${href}/`);
               return (
                 <Link
                   key={href}
                   href={href}
-                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm transition-colors ${
+                  className={`px-3 py-1.5 rounded-lg text-[13px] transition-colors ${
                     active
-                      ? 'bg-zinc-800 text-white font-medium'
-                      : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900'
+                      ? 'text-white bg-white/[0.08]'
+                      : 'text-zinc-400 hover:text-white hover:bg-white/[0.05]'
                   }`}
                 >
-                  <Icon className="w-4 h-4" />
-                  <span className="hidden sm:inline">{label}</span>
+                  {label}
                 </Link>
               );
             })}
           </nav>
         </div>
-
         <button
-          onClick={handleSignOut}
-          className="flex items-center gap-1.5 text-sm text-zinc-400 hover:text-zinc-100 px-2.5 py-1.5 rounded-md hover:bg-zinc-900 transition-colors"
-          title="Sign out"
+          onClick={signOut}
+          className="text-[13px] text-zinc-500 hover:text-zinc-200 transition-colors"
         >
-          <LogOut className="w-4 h-4" />
-          <span className="hidden sm:inline">Sign out</span>
+          Sign out
         </button>
       </div>
     </header>
