@@ -173,6 +173,32 @@ export async function verifyAndExchangeCallback(params: {
 export async function createPost(input: CreatePostInput): Promise<CreatePostResponse> {
   const publishNow = !input.scheduledFor;
 
+  // Map each accountId to its Zernio platform
+  const accountsRes = await zernioFetch<{
+    accounts?: Array<{ _id?: string; id?: string; platform?: string }>;
+    data?: Array<{ _id?: string; id?: string; platform?: string }>;
+  }>('/accounts');
+  const zernioAccounts = accountsRes.accounts || accountsRes.data || [];
+  const platformById = new Map<string, string>();
+  for (const acc of zernioAccounts) {
+    const id = acc._id || acc.id;
+    if (id && acc.platform) {
+      platformById.set(id, acc.platform);
+    }
+  }
+
+  const platforms = input.accountIds.map((accountId) => ({
+    platform: platformById.get(accountId) || 'instagram',
+    accountId,
+  }));
+
+  const mediaItems = input.mediaUrls?.length
+    ? input.mediaUrls.map((url) => ({
+        type: /\.(mp4|mov|webm|m4v)(\?|$)/i.test(url) ? 'video' : 'image',
+        url,
+      }))
+    : undefined;
+
   const data = await zernioFetch<{
     results?: Record<
       string,
@@ -183,17 +209,18 @@ export async function createPost(input: CreatePostInput): Promise<CreatePostResp
         error?: string;
       }
     >;
+    post?: { _id?: string; id?: string; status?: string };
     post_id?: string;
     id?: string;
   }>('/posts', {
     method: 'POST',
     body: JSON.stringify({
-      account_ids: input.accountIds,
       content: input.content,
-      youtube_title: input.youtubeTitle || undefined,
-      media_urls: input.mediaUrls?.length ? input.mediaUrls : undefined,
-      publish_now: publishNow,
-      scheduled_for: input.scheduledFor || undefined,
+      platforms,
+      mediaItems,
+      publishNow,
+      scheduledFor: input.scheduledFor || undefined,
+      title: input.youtubeTitle || undefined,
     }),
   });
 
