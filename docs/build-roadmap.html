@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>QDrop — Build Roadmap & Production Notes</title>
+<style>
+  :root {
+    --bg: #09090b;
+    --surface: #18181b;
+    --border: rgba(255,255,255,0.08);
+    --accent: #a78bfa;
+    --accent2: #34d399;
+    --accent3: #f59e0b;
+    --danger: #f87171;
+    --text: #e4e4e7;
+    --muted: #71717a;
+    --code-bg: #0f0f10;
+  }
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--text);font-family:'Inter','Segoe UI',system-ui,sans-serif;font-size:14px;line-height:1.6;min-height:100vh}
+
+  /* Layout */
+  .wrapper{display:flex;min-height:100vh}
+  .sidebar{width:240px;min-width:240px;background:var(--surface);border-right:1px solid var(--border);padding:24px 0;position:fixed;top:0;left:0;bottom:0;overflow-y:auto;z-index:100}
+  .main{margin-left:240px;padding:48px 48px 80px;max-width:900px;width:100%}
+
+  /* Sidebar */
+  .sidebar-logo{padding:0 20px 24px;border-bottom:1px solid var(--border);margin-bottom:16px}
+  .sidebar-logo span{font-size:16px;font-weight:700;color:#fff;letter-spacing:-0.5px}
+  .sidebar-logo small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+  .nav-section{padding:8px 20px;font-size:10px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--muted);margin-top:8px}
+  .nav-link{display:flex;align-items:center;gap:8px;padding:7px 20px;color:var(--muted);text-decoration:none;font-size:13px;border-left:2px solid transparent;transition:all .15s}
+  .nav-link:hover,.nav-link.active{color:#fff;background:rgba(255,255,255,0.04);border-left-color:var(--accent)}
+  .nav-link .dot{width:6px;height:6px;border-radius:50%;background:var(--muted);flex-shrink:0}
+  .nav-link.active .dot{background:var(--accent)}
+  .nav-link.done .dot{background:var(--accent2)}
+
+  /* Hero */
+  .hero{margin-bottom:48px;padding-bottom:40px;border-bottom:1px solid var(--border)}
+  .hero h1{font-size:32px;font-weight:800;letter-spacing:-1px;color:#fff;margin-bottom:8px}
+  .hero p{color:var(--muted);font-size:15px;max-width:580px}
+  .badges{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+  .badge{padding:3px 10px;border-radius:99px;font-size:11px;font-weight:600;border:1px solid;display:inline-flex;align-items:center;gap:5px}
+  .badge.green{color:var(--accent2);border-color:rgba(52,211,153,.3);background:rgba(52,211,153,.08)}
+  .badge.purple{color:var(--accent);border-color:rgba(167,139,250,.3);background:rgba(167,139,250,.08)}
+  .badge.amber{color:var(--accent3);border-color:rgba(245,158,11,.3);background:rgba(245,158,11,.08)}
+  .badge.red{color:var(--danger);border-color:rgba(248,113,113,.3);background:rgba(248,113,113,.08)}
+
+  /* Sections */
+  section{margin-bottom:56px;scroll-margin-top:24px}
+  h2{font-size:20px;font-weight:700;color:#fff;margin-bottom:20px;display:flex;align-items:center;gap:10px}
+  h2 .icon{font-size:18px}
+  h3{font-size:15px;font-weight:600;color:#fff;margin:20px 0 10px}
+
+  /* Cards */
+  .card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:20px;margin-bottom:12px}
+  .card-title{font-size:13px;font-weight:600;color:#fff;margin-bottom:6px;display:flex;align-items:center;gap:8px}
+  .card-body{color:var(--muted);font-size:13px;line-height:1.65}
+  .card-body code{background:var(--code-bg);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:12px;color:#a5f3fc;font-family:'JetBrains Mono','Fira Code',monospace}
+
+  /* Timeline */
+  .timeline{position:relative;padding-left:28px}
+  .timeline::before{content:'';position:absolute;left:8px;top:0;bottom:0;width:1px;background:var(--border)}
+  .tl-item{position:relative;margin-bottom:28px}
+  .tl-dot{position:absolute;left:-28px;top:4px;width:16px;height:16px;border-radius:50%;background:var(--surface);border:2px solid var(--border);display:flex;align-items:center;justify-content:center;z-index:1}
+  .tl-dot.done{border-color:var(--accent2);background:rgba(52,211,153,.15)}
+  .tl-dot.fix{border-color:var(--accent3);background:rgba(245,158,11,.15)}
+  .tl-dot.warn{border-color:var(--danger);background:rgba(248,113,113,.15)}
+  .tl-dot svg{width:8px;height:8px}
+  .tl-title{font-weight:600;color:#fff;font-size:13px;margin-bottom:4px}
+  .tl-body{color:var(--muted);font-size:13px;line-height:1.65}
+  .tl-body code{background:var(--code-bg);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:12px;color:#a5f3fc;font-family:'JetBrains Mono','Fira Code',monospace}
+
+  /* Code block */
+  pre{background:var(--code-bg);border:1px solid var(--border);border-radius:8px;padding:16px;overflow-x:auto;margin:10px 0}
+  pre code{color:#a5f3fc;font-size:12.5px;font-family:'JetBrains Mono','Fira Code',monospace;line-height:1.7;background:none;border:none;padding:0}
+  .code-label{font-size:11px;font-weight:600;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;margin-bottom:6px}
+
+  /* Table */
+  table{width:100%;border-collapse:collapse;font-size:13px;margin:12px 0}
+  th{text-align:left;padding:8px 12px;color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--border)}
+  td{padding:9px 12px;border-bottom:1px solid rgba(255,255,255,0.04);color:var(--text)}
+  td:first-child{color:#fff;font-weight:500}
+  td code{background:var(--code-bg);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:11px;color:#a5f3fc;font-family:'JetBrains Mono',monospace}
+  tr:last-child td{border-bottom:none}
+  .pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:600}
+  .pill.green{background:rgba(52,211,153,.15);color:var(--accent2)}
+  .pill.amber{background:rgba(245,158,11,.15);color:var(--accent3)}
+  .pill.red{background:rgba(248,113,113,.15);color:var(--danger)}
+  .pill.purple{background:rgba(167,139,250,.15);color:var(--accent)}
+
+  /* Accordion */
+  details{background:var(--surface);border:1px solid var(--border);border-radius:10px;margin-bottom:10px;overflow:hidden}
+  summary{padding:14px 18px;cursor:pointer;font-weight:600;color:#fff;font-size:13px;display:flex;align-items:center;gap:8px;list-style:none;user-select:none}
+  summary::-webkit-details-marker{display:none}
+  summary::after{content:'›';margin-left:auto;font-size:16px;color:var(--muted);transition:transform .2s}
+  details[open] summary::after{transform:rotate(90deg)}
+  .details-body{padding:0 18px 16px;color:var(--muted);font-size:13px;line-height:1.65}
+  .details-body code{background:var(--code-bg);border:1px solid var(--border);border-radius:4px;padding:1px 6px;font-size:12px;color:#a5f3fc;font-family:monospace}
+
+  /* Alert boxes */
+  .alert{border-radius:8px;padding:12px 16px;font-size:13px;line-height:1.6;display:flex;gap:12px;margin:12px 0}
+  .alert-icon{font-size:16px;flex-shrink:0;margin-top:1px}
+  .alert.info{background:rgba(167,139,250,.08);border:1px solid rgba(167,139,250,.2);color:#c4b5fd}
+  .alert.warn{background:rgba(245,158,11,.08);border:1px solid rgba(245,158,11,.2);color:#fcd34d}
+  .alert.success{background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.2);color:#6ee7b7}
+  .alert.danger{background:rgba(248,113,113,.08);border:1px solid rgba(248,113,113,.2);color:#fca5a5}
+
+  /* Grid */
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:640px){.grid2{grid-template-columns:1fr}.main{padding:24px 20px 60px}.sidebar{display:none}.wrapper{display:block}}
+
+  /* Progress bar */
+  .progress-wrap{background:rgba(255,255,255,0.06);border-radius:99px;height:6px;overflow:hidden;margin:6px 0}
+  .progress-bar{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <span>⬡ QDrop</span>
+    <small>Build Roadmap v1.0</small>
+  </div>
+
+  <div class="nav-section">Overview</div>
+  <a class="nav-link done" href="#overview"><span class="dot"></span> Project Overview</a>
+  <a class="nav-link done" href="#stack"><span class="dot"></span> Tech Stack</a>
+
+  <div class="nav-section">Build Steps</div>
+  <a class="nav-link done" href="#step-db"><span class="dot"></span> 1. Database Schema</a>
+  <a class="nav-link done" href="#step-auth"><span class="dot"></span> 2. Authentication</a>
+  <a class="nav-link done" href="#step-api"><span class="dot"></span> 3. API Routes</a>
+  <a class="nav-link done" href="#step-ui"><span class="dot"></span> 4. UI Pages</a>
+  <a class="nav-link done" href="#step-deploy"><span class="dot"></span> 5. Vercel Deploy</a>
+  <a class="nav-link done" href="#step-email"><span class="dot"></span> 6. Email (Resend)</a>
+  <a class="nav-link done" href="#step-social"><span class="dot"></span> 7. Social API (Zernio)</a>
+  <a class="nav-link done" href="#step-google"><span class="dot"></span> 8. Google OAuth</a>
+  <a class="nav-link done" href="#step-meta"><span class="dot"></span> 9. Meta App</a>
+
+  <div class="nav-section">Bugs Fixed</div>
+  <a class="nav-link" href="#bugs"><span class="dot"></span> All Bug Fixes</a>
+
+  <div class="nav-section">Config Reference</div>
+  <a class="nav-link" href="#env"><span class="dot"></span> Env Variables</a>
+  <a class="nav-link" href="#urls"><span class="dot"></span> Key URLs</a>
+  <a class="nav-link" href="#costs"><span class="dot"></span> Cost Breakdown</a>
+
+  <div class="nav-section">What's Next</div>
+  <a class="nav-link" href="#next"><span class="dot"></span> Remaining Steps</a>
+</nav>
+
+<!-- MAIN -->
+<main class="main">
+
+<!-- HERO -->
+<div class="hero">
+  <h1>QDrop Build Roadmap</h1>
+  <p>Complete production notes — every step, challenge, fix, and configuration decision made while building <a href="https://qdrop.live" target="_blank">qdrop.live</a> from scratch to a live, working multi-account social publishing SaaS.</p>
+  <div class="badges">
+    <span class="badge green">✓ Live at qdrop.live</span>
+    <span class="badge purple">Next.js 14 App Router</span>
+    <span class="badge purple">Supabase</span>
+    <span class="badge purple">Zernio API</span>
+    <span class="badge amber">Meta App Review Pending</span>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<section id="overview">
+  <h2><span class="icon">🗺</span> Project Overview</h2>
+  <div class="card">
+    <div class="card-title">What is QDrop?</div>
+    <div class="card-body">
+      A minimal, multi-account social media command center SaaS. Users connect multiple Instagram, YouTube, X (Twitter), and Facebook accounts and publish to all of them from one compose interface — no API keys required from the user's side.
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <div class="card-title">🌐 Live URL</div>
+      <div class="card-body"><a href="https://qdrop.live">https://qdrop.live</a></div>
+    </div>
+    <div class="card">
+      <div class="card-title">📦 GitHub Repo</div>
+      <div class="card-body"><a href="https://github.com/rishukumark19/CrossPost" target="_blank">rishukumark19/CrossPost</a></div>
+    </div>
+    <div class="card">
+      <div class="card-title">🗄 Supabase Project</div>
+      <div class="card-body"><code>react-jd</code> · <code>ohkanrwxdoaklcwxbnmy</code></div>
+    </div>
+    <div class="card">
+      <div class="card-title">▲ Vercel Project</div>
+      <div class="card-body"><code>crosspost</code> · <code>prj_958hUIOtl35pFxEY9vdkCcLHZZEi</code></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<section id="stack">
+  <h2><span class="icon">🛠</span> Tech Stack</h2>
+  <table>
+    <tr><th>Layer</th><th>Service</th><th>Purpose</th><th>Free Tier</th></tr>
+    <tr><td>Frontend + Backend</td><td>Next.js 14 App Router</td><td>UI + API routes</td><td>—</td></tr>
+    <tr><td>Auth + Database</td><td>Supabase</td><td>User auth (OTP + Google), PostgreSQL, Storage</td><td class="pill green">50k MAU free</td></tr>
+    <tr><td>Social Posting API</td><td>Zernio</td><td>Instagram, YouTube, X, Facebook OAuth + publish</td><td class="pill green">2 accounts free</td></tr>
+    <tr><td>Hosting</td><td>Vercel</td><td>Deploy + CDN + custom domain</td><td class="pill green">Hobby free</td></tr>
+    <tr><td>Email</td><td>Resend</td><td>OTP emails from noreply@qdrop.live</td><td class="pill green">3k/mo free</td></tr>
+    <tr><td>Payments</td><td>Razorpay</td><td>Subscription billing</td><td class="pill amber">2.36% per txn</td></tr>
+    <tr><td>Domain</td><td>Name.com</td><td>qdrop.live DNS</td><td class="pill amber">Already owned</td></tr>
+  </table>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<section id="step-db">
+  <h2><span class="icon">🗄</span> Step 1 — Database Schema</h2>
+  <div class="alert success"><span class="alert-icon">✓</span> Applied directly in Supabase SQL Editor</div>
+
+  <div class="timeline">
+    <div class="tl-item">
+      <div class="tl-dot done"></div>
+      <div class="tl-title">File: <code>supabase/migrations/001_initial_schema.sql</code></div>
+      <div class="tl-body">Created all tables, RLS policies, and the <code>post-media</code> storage bucket.</div>
+    </div>
+  </div>
+
+  <details>
+    <summary>📋 Tables Created</summary>
+    <div class="details-body">
+      <table>
+        <tr><th>Table</th><th>Purpose</th></tr>
+        <tr><td><code>profiles</code></td><td>User profile + plan tier + max_accounts limit</td></tr>
+        <tr><td><code>social_accounts</code></td><td>Connected Instagram/YouTube/X/Facebook accounts per user</td></tr>
+        <tr><td><code>oauth_states</code></td><td>Short-lived one-time-use state tokens for OAuth CSRF protection</td></tr>
+        <tr><td><code>posts</code></td><td>Post history with status (scheduled / published / failed)</td></tr>
+      </table>
+      <div style="margin-top:10px">Storage bucket: <code>post-media</code> (for image/video uploads)</div>
+    </div>
+  </details>
+
+  <div class="alert info"><span class="alert-icon">ℹ</span> RLS (Row Level Security) is enabled on all tables — users can only see/edit their own rows. The <code>admin.ts</code> client uses a service role key that bypasses RLS (server-side only).</div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<section id="step-auth">
+  <h2><span class="icon">🔐</span> Step 2 — Authentication</h2>
+
+  <div class="grid2">
+    <div class="card">
+      <div class="card-title">Email OTP (Magic Code)</div>
+      <div class="card-body">6-digit code via Resend SMTP. No password needed. Supabase handles the token. Code expires in ~5 min.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Google OAuth</div>
+      <div class="card-body">0 emails used. Supabase handles token exchange. Redirect URI: <code>https://ohkanrwxdoaklcwxbnmy.supabase.co/auth/v1/callback</code></div>
+    </div>
+  </div>
+
+  <details>
+    <summary>🔧 Supabase Auth Files</summary>
+    <div class="details-body">
+      <table>
+        <tr><th>File</th><th>What it does</th></tr>
+        <tr><td><code>src/lib/supabase/client.ts</code></td><td>Browser-side Supabase client (for client components)</td></tr>
+        <tr><td><code>src/lib/supabase/server.ts</code></td><td>Server-side client with cookie handling (for server components + API routes)</td></tr>
+        <tr><td><code>src/lib/supabase/admin.ts</code></td><td>Admin client with service role key — bypasses RLS (never expose to client)</td></tr>
+        <tr><td><code>src/middleware.ts</code></td><td>Route protection — redirects unauthenticated users to <code>/login</code></td></tr>
+        <tr><td><code>src/app/auth/callback/route.ts</code></td><td>Exchanges Supabase OAuth code for session and redirects to <code>/compose</code></td></tr>
+      </table>
+    </div>
+  </details>
+
+  <details>
+    <summary>⚙️ Google OAuth Setup (Google Cloud Console)</summary>
+    <div class="details-body">
+      <ol style="padding-left:16px;line-height:2">
+        <li>Go to <a href="https://console.cloud.google.com">console.cloud.google.com</a> → Google Auth Platform</li>
+        <li>Create project <strong>CrossPost</strong></li>
+        <li>Branding: App name, support email, <code>qdrop.live</code> authorized domain, privacy + terms URLs</li>
+        <li>Audience: External → Publish App (so any Google user can sign in)</li>
+        <li>Clients → Create Client → <strong>Web application</strong></li>
+        <li>Authorized redirect URI: <code>https://ohkanrwxdoaklcwxbnmy.supabase.co/auth/v1/callback</code></li>
+        <li>Paste Client ID + Client Secret into Supabase → Authentication → Sign In / Providers → Google</li>
+      </ol>
+      <div style="margin-top:10px">
+        <strong>Client ID:</strong> <code>347520859323-2qaqamgc9cse9a0mfsj87tcjfj5v2e57.apps.googleusercontent.com</code>
+      </div>
+    </div>
+  </details>
+
+  <div class="alert warn"><span class="alert-icon">⚠</span> <strong>Important:</strong> In Supabase → Authentication → URL Configuration, set <strong>Site URL</strong> to <code>https://qdrop.live</code> and add <code>https://qdrop.live/**</code> to Redirect URLs. Without this, Google OAuth redirects fail.</div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<section id="step-api">
+  <h2><span class="icon">⚡</span> Step 3 — API Routes</h2>
+  <table>
+    <tr><th>Route</th><th>Method</th><th>What it does</th></tr>
+    <tr><td><code>/api/social/connect</code></td><td>GET</td><td>Initiates OAuth flow: creates state token, calls Zernio GET /connect/{platform}, returns auth URL</td></tr>
+    <tr><td><code>/api/social/callback</code></td><td>GET</td><td>Receives Zernio redirect, verifies state, looks up newly connected account via GET /accounts, saves to DB</td></tr>
+    <tr><td><code>/api/social/accounts</code></td><td>GET</td><td>Lists user's connected social accounts from Supabase</td></tr>
+    <tr><td><code>/api/social/accounts/[id]</code></td><td>DELETE</td><td>Disconnects (soft-deletes) a social account</td></tr>
+    <tr><td><code>/api/posts</code></td><td>GET / POST</td><td>GET: list user's posts. POST: create + publish post via Zernio</td></tr>
+    <tr><td><code>/api/posts/[id]</code></td><td>GET / DELETE</td><td>Get or delete a specific post</td></tr>
+    <tr><td><code>/api/webhooks/social</code></td><td>POST</td><td>Receives Zernio post status webhooks (published/failed) and updates DB</td></tr>
+    <tr><td><code>/api/webhooks/billing</code></td><td>POST</td><td>Receives Razorpay payment webhooks</td></tr>
+    <tr><td><code>/auth/callback</code></td><td>GET</td><td>Supabase auth code exchange — redirects to /compose on success</td></tr>
+  </table>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<section id="step-ui">
+  <h2><span class="icon">🎨</span> Step 4 — UI Pages</h2>
+  <div class="grid2">
+    <div class="card">
+      <div class="card-title">/ (Landing page)</div>
+      <div class="card-body">Hero, features, pricing. Dark minimal design. QDrop logo in navbar. Links to /login.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">/login</div>
+      <div class="card-body">Email OTP flow (enter email → 6-digit code) + Google OAuth button. No password.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">/accounts</div>
+      <div class="card-body">Connect Instagram, YouTube, X, Facebook. Shows connected channels with avatar, handle, platform badge, disconnect button.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">/compose</div>
+      <div class="card-body">Multi-account publisher. Select accounts, write caption, attach media, publish now or schedule.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">/posts</div>
+      <div class="card-body">Post history. Shows status (scheduled / published / failed) for each post.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">/billing</div>
+      <div class="card-body">Plan info, upgrade button (Razorpay), current account limit.</div>
+    </div>
+    <div class="card">
+      <div class="card-title">/privacy + /terms</div>
+      <div class="card-body">Required for Meta App Review and Google OAuth verification. Both live at qdrop.live/privacy and qdrop.live/terms.</div>
+    </div>
+  </div>
+
+  <div class="alert info"><span class="alert-icon">ℹ</span> Components: <code>src/components/AppNav.tsx</code> (authenticated nav with QDrop logo), <code>src/components/Logo.tsx</code> (reusable logo component with SVG icon + QDrop text).</div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<section id="step-deploy">
+  <h2><span class="icon">▲</span> Step 5 — Vercel Deployment</h2>
+
+  <div class="timeline">
+    <div class="tl-item">
+      <div class="tl-dot done"></div>
+      <div class="tl-title">Link GitHub repo to Vercel</div>
+      <div class="tl-body">Connected <code>rishukumark19/CrossPost</code> (originally <code>omnipost-social</code>, then renamed to <code>CrossPost</code>). Vercel project: <code>crosspost</code>.</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot done"></div>
+      <div class="tl-title">Custom domain: qdrop.live</div>
+      <div class="tl-body">Added in Vercel → Domains. Domain is at <strong>Name.com</strong>. Added Vercel nameservers to Name.com DNS. Domain verified.</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot done"></div>
+      <div class="tl-title">Environment variables synced to Vercel</div>
+      <div class="tl-body">All 8 env vars from <code>.env.local</code> pushed to Vercel via API — no manual copy-paste needed.</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot done"></div>
+      <div class="tl-title">Supabase URL Configuration</div>
+      <div class="tl-body">Set Site URL to <code>https://qdrop.live</code> and added <code>https://qdrop.live/**</code> to Redirect URLs. Required for Google OAuth + email OTP to redirect correctly after login.</div>
+    </div>
+  </div>
+
+  <div class="alert warn"><span class="alert-icon">⚠</span> Every time env vars are changed on Vercel, you must <strong>Redeploy</strong> the project (Vercel → Deployments → ··· → Redeploy) for the changes to take effect in production.</div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<section id="step-email">
+  <h2><span class="icon">📧</span> Step 6 — Email via Resend</h2>
+
+  <div class="timeline">
+    <div class="tl-item">
+      <div class="tl-dot done"></div>
+      <div class="tl-title">Configure Custom SMTP in Supabase</div>
+      <div class="tl-body">
+        Supabase → Authentication → Emails → SMTP Settings:<br/>
+        Host: <code>smtp.resend.com</code> · Port: <code>465</code> · Username: <code>resend</code> · Password: Resend API key
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot done"></div>
+      <div class="tl-title">Verify qdrop.live domain in Resend</div>
+      <div class="tl-body">
+        Resend → Domains → Add Domain: <code>qdrop.live</code>. 4 DNS records added to Name.com via API automatically:<br/>
+        <code>TXT resend._domainkey</code> (DKIM), <code>CNAME rsend</code> (SPF), <code>CNAME send</code> (SPF), <code>TXT _dmarc</code>.<br/>
+        Status: <span class="pill green">Verified</span>
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot done"></div>
+      <div class="tl-title">Update sender email</div>
+      <div class="tl-body">Changed from <code>onboarding@resend.dev</code> → <code>noreply@qdrop.live</code> in Supabase SMTP settings. <strong>Important:</strong> <code>onboarding@resend.dev</code> only delivers to the Resend account owner's email — all other users won't get OTPs until this is changed.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Email limits</div>
+    <div class="card-body">Resend free: 100 emails/day, 3,000/month. Google OAuth users use 0 emails (saves quota). Supabase without custom SMTP: 2 emails/hour (useless for production).</div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<section id="step-social">
+  <h2><span class="icon">📱</span> Step 7 — Social API (Zernio)</h2>
+
+  <div class="alert info"><span class="alert-icon">ℹ</span> All Zernio integration lives in <code>src/lib/social-api.ts</code>. To replace Zernio with direct Meta APIs, only this file needs to change.</div>
+
+  <details>
+    <summary>🔗 How the Connect Flow Works</summary>
+    <div class="details-body">
+      <ol style="padding-left:16px;line-height:2">
+        <li>User clicks "+ Instagram" on /accounts</li>
+        <li><code>GET /api/social/connect?platform=instagram</code> is called</li>
+        <li>Server checks plan account limit, creates one-time <code>state_token</code> in <code>oauth_states</code> table (expires in 10 min)</li>
+        <li>Calls Zernio: <code>GET /v1/connect/instagram?profileId=...&redirect_url=.../api/social/callback?state=...</code></li>
+        <li>Zernio returns <code>authUrl</code> → browser is redirected there</li>
+        <li>User approves Instagram permissions on Meta's OAuth screen</li>
+        <li>Zernio redirects to <code>https://qdrop.live/api/social/callback?state=...</code></li>
+        <li>Callback: verifies state token, calls Zernio <code>GET /v1/accounts</code> to find the newly connected account</li>
+        <li>Saves account to <code>social_accounts</code> table with upsert on <code>provider_account_id</code></li>
+        <li>Redirects to <code>/accounts?connected=instagram</code></li>
+      </ol>
+    </div>
+  </details>
+
+  <details>
+    <summary>📤 How Publishing Works</summary>
+    <div class="details-body">
+      <ol style="padding-left:16px;line-height:2">
+        <li>User selects accounts, writes caption, attaches media on /compose</li>
+        <li><code>POST /api/posts</code> is called with accountIds + content + mediaUrls</li>
+        <li>Server calls Zernio <code>GET /v1/accounts</code> to map accountIds → platform names</li>
+        <li>Calls Zernio <code>POST /v1/posts</code> with payload: <code>&#123; content, platforms: [&#123;platform, accountId&#125;], mediaItems, publishNow: true &#125;</code></li>
+        <li>Saves post record to Supabase <code>posts</code> table</li>
+        <li>Zernio webhook (<code>POST /api/webhooks/social</code>) updates status when published</li>
+      </ol>
+      <div class="alert warn" style="margin-top:12px"><span class="alert-icon">⚠</span> Instagram does NOT support text-only posts. Always attach at least 1 image or video.</div>
+    </div>
+  </details>
+
+  <details>
+    <summary>⚙️ Zernio Configuration</summary>
+    <div class="details-body">
+      <table>
+        <tr><th>Setting</th><th>Value</th></tr>
+        <tr><td>API Base URL</td><td><code>https://zernio.com/api/v1</code></td></tr>
+        <tr><td>OAuth Callback URL (in Zernio dashboard)</td><td><code>https://qdrop.live/api/social/callback</code></td></tr>
+        <tr><td>Webhook URL (in Zernio dashboard)</td><td><code>https://qdrop.live/api/webhooks/social</code></td></tr>
+        <tr><td>Platform name for X/Twitter</td><td><code>twitter</code> (not "x") in Zernio API calls</td></tr>
+      </table>
+    </div>
+  </details>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<section id="step-google">
+  <h2><span class="icon">🔑</span> Step 8 — Google OAuth</h2>
+  <div class="card">
+    <div class="card-body">
+      Google OAuth = 0 emails per login. Much better UX and saves Resend quota. Already fully configured and working.<br/><br/>
+      <strong>Client ID:</strong> <code>347520859323-2qaqamgc9cse9a0mfsj87tcjfj5v2e57.apps.googleusercontent.com</code><br/>
+      <strong>Redirect URI (in Google Cloud):</strong> <code>https://ohkanrwxdoaklcwxbnmy.supabase.co/auth/v1/callback</code><br/>
+      <strong>Toggle in Supabase:</strong> Authentication → Sign In / Providers → Google → Enabled ✓
+    </div>
+  </div>
+  <div class="alert warn"><span class="alert-icon">⚠</span> In Google Cloud Console → Audience, click <strong>Publish App</strong> so any Google user (not just test users) can sign in.</div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<section id="step-meta">
+  <h2><span class="icon">🟦</span> Step 9 — Meta App (QDrop)</h2>
+
+  <div class="timeline">
+    <div class="tl-item">
+      <div class="tl-dot done"></div>
+      <div class="tl-title">Created Meta App: QDrop</div>
+      <div class="tl-body">App ID: <code>1109170791950034</code>. At developers.facebook.com. Business-type app.</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot done"></div>
+      <div class="tl-title">App Basic Settings</div>
+      <div class="tl-body">
+        Domain: <code>qdrop.live</code> · Privacy: <code>https://qdrop.live/privacy</code> · Terms: <code>https://qdrop.live/terms</code><br/>
+        User data deletion URL: <code>https://qdrop.live/privacy</code> · Category: Business and pages
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot done"></div>
+      <div class="tl-title">Business Portfolio: Crosstech connected</div>
+      <div class="tl-body">Required for Instagram API Unified login setup. Business ID: <code>1879221789736238</code>.</div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot done"></div>
+      <div class="tl-title">OAuth Redirect URIs Added</div>
+      <div class="tl-body">
+        Instagram (API setup with Unified login): <code>https://qdrop.live/api/social/callback</code> ✓<br/>
+        Facebook (Facebook Login for Business → Settings): <code>https://qdrop.live/api/social/callback</code> ✓
+      </div>
+    </div>
+    <div class="tl-item">
+      <div class="tl-dot warn"></div>
+      <div class="tl-title">⏳ Pending: Business Verification + App Review</div>
+      <div class="tl-body">
+        Required before non-test users can connect their accounts via direct Meta API (bypassing Zernio).<br/>
+        Needs: 1 business verification document (Udyam/MSME, GST, or bank statement) + screencast video of the OAuth + publish flow.
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<section id="bugs">
+  <h2><span class="icon">🐛</span> Bugs Fixed</h2>
+
+  <details open>
+    <summary>🔴 Bug 1 — After Google OAuth, stayed on /login (not redirected)</summary>
+    <div class="details-body">
+      <strong>Cause:</strong> Supabase Site URL was not set to <code>https://qdrop.live</code>. Supabase had no idea where to redirect after the OAuth callback.<br/><br/>
+      <strong>Fix:</strong> Supabase → Authentication → URL Configuration → Site URL = <code>https://qdrop.live</code> + add <code>https://qdrop.live/**</code> to Redirect URLs. Also redeployed on Vercel to pick up the 8 newly added env vars.
+    </div>
+  </details>
+
+  <details>
+    <summary>🔴 Bug 2 — Accounts page: "Zernio API error 400: code is required"</summary>
+    <div class="details-body">
+      <strong>Cause:</strong> <code>social-api.ts</code> was calling <code>POST /v1/connect/url</code> (which doesn't exist). The real Zernio endpoint is <code>GET /v1/connect/{platform}?profileId=...&redirect_url=...</code>.<br/><br/>
+      <strong>Fix:</strong> Rewrote <code>getConnectUrl()</code> in <code>src/lib/social-api.ts</code> to:
+      <ul style="padding-left:16px;margin-top:8px;line-height:1.9">
+        <li>Fetch the user's Zernio profileId via <code>GET /v1/profiles</code></li>
+        <li>Call <code>GET /v1/connect/{platform}?profileId=...&redirect_url=.../api/social/callback?state=...</code></li>
+        <li>Map platform <code>x</code> → <code>twitter</code> (Zernio uses "twitter" not "x")</li>
+        <li>Read <code>authUrl</code> from the response (not <code>url</code> or <code>connectUrl</code>)</li>
+      </ul>
+    </div>
+  </details>
+
+  <details>
+    <summary>🔴 Bug 3 — After Instagram OAuth, "Zernio API error 400: code invalid_field_value"</summary>
+    <div class="details-body">
+      <strong>Cause:</strong> Zernio completes the token exchange itself (hosted OAuth). It redirects back without a <code>code</code> param. Our callback tried to call <code>POST /connect/callback</code> with <code>code: null</code>, which failed.<br/><br/>
+      <strong>Fix:</strong> Rewrote <code>verifyAndExchangeCallback()</code> to instead call <code>GET /v1/accounts</code> after the redirect and find the newly connected account by platform (or by accountId if Zernio passes it). No code exchange needed.
+    </div>
+  </details>
+
+  <details>
+    <summary>🔴 Bug 4 — Post published but didn't appear on Instagram</summary>
+    <div class="details-body">
+      <strong>Cause:</strong> <code>createPost()</code> was sending snake_case params (<code>account_ids</code>, <code>publish_now</code>, <code>media_urls</code>) but Zernio's API expects camelCase (<code>platforms</code> array, <code>publishNow</code>, <code>mediaItems</code>). Post was saved as <code>draft</code> with empty <code>platforms: []</code>.<br/><br/>
+      <strong>Fix:</strong> Rewrote <code>createPost()</code> payload to match Zernio's actual schema:
+      <pre><code>&#123;
+  content: "...",
+  platforms: [&#123; platform: "instagram", accountId: "..." &#125;],
+  mediaItems: [&#123; type: "image", url: "..." &#125;],
+  publishNow: true
+&#125;</code></pre>
+      Also added logic to auto-fetch <code>platform</code> for each <code>accountId</code> via <code>GET /v1/accounts</code>.
+    </div>
+  </details>
+
+  <details>
+    <summary>🟡 Bug 5 — Build failed: "TypeError: e[o] is not a function" on /</summary>
+    <div class="details-body">
+      <strong>Cause:</strong> Stale <code>.next</code> cache from a previous failed build conflicted with the new <code>Logo.tsx</code> component import.<br/><br/>
+      <strong>Fix:</strong> Deleted the <code>.next</code> directory and ran a clean build: <code>Remove-Item -Recurse -Force .next && npm run build</code>
+    </div>
+  </details>
+
+  <details>
+    <summary>🟡 Bug 6 — "Business Name Not Allowed" creating Meta Business Portfolio</summary>
+    <div class="details-body">
+      <strong>Cause:</strong> Meta Business Manager rejects names like "QDrop" (CamelCase single word).<br/><br/>
+      <strong>Fix:</strong> Used <code>Crosstech</code> as the Business portfolio name instead (plain text, single word).
+    </div>
+  </details>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<section id="env">
+  <h2><span class="icon">🔐</span> Environment Variables Reference</h2>
+  <div class="alert danger"><span class="alert-icon">🔒</span> Never commit these to Git. Keep in <code>.env.local</code> (gitignored) and add to Vercel via dashboard or API.</div>
+  <table>
+    <tr><th>Variable</th><th>Where to find it</th><th>Env</th></tr>
+    <tr><td><code>NEXT_PUBLIC_SUPABASE_URL</code></td><td>Supabase → Project Settings → API</td><td><span class="pill green">All</span></td></tr>
+    <tr><td><code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code></td><td>Supabase → Project Settings → API</td><td><span class="pill green">All</span></td></tr>
+    <tr><td><code>SUPABASE_SERVICE_ROLE_KEY</code></td><td>Supabase → Project Settings → API (secret!)</td><td><span class="pill green">All</span></td></tr>
+    <tr><td><code>SOCIAL_API_KEY</code></td><td>Zernio Dashboard → API Keys</td><td><span class="pill green">All</span></td></tr>
+    <tr><td><code>SOCIAL_API_BASE_URL</code></td><td><code>https://zernio.com/api/v1</code></td><td><span class="pill green">All</span></td></tr>
+    <tr><td><code>RAZORPAY_KEY_ID</code></td><td>Razorpay Dashboard → API Keys</td><td><span class="pill green">All</span></td></tr>
+    <tr><td><code>RAZORPAY_KEY_SECRET</code></td><td>Razorpay Dashboard → API Keys (secret!)</td><td><span class="pill green">All</span></td></tr>
+    <tr><td><code>NEXT_PUBLIC_APP_URL</code></td><td><code>https://qdrop.live</code> (prod) / <code>http://localhost:3000</code> (dev)</td><td><span class="pill amber">Prod only</span></td></tr>
+  </table>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<section id="urls">
+  <h2><span class="icon">🌐</span> Key URLs Reference</h2>
+  <table>
+    <tr><th>What</th><th>URL</th></tr>
+    <tr><td>Live App</td><td><a href="https://qdrop.live">https://qdrop.live</a></td></tr>
+    <tr><td>Supabase Dashboard</td><td><a href="https://supabase.com/dashboard/project/ohkanrwxdoaklcwxbnmy">supabase.com/dashboard/project/ohkanrwxdoaklcwxbnmy</a></td></tr>
+    <tr><td>Supabase Auth Callback</td><td><code>https://ohkanrwxdoaklcwxbnmy.supabase.co/auth/v1/callback</code></td></tr>
+    <tr><td>Zernio OAuth Callback</td><td><code>https://qdrop.live/api/social/callback</code></td></tr>
+    <tr><td>Zernio Webhook</td><td><code>https://qdrop.live/api/webhooks/social</code></td></tr>
+    <tr><td>Razorpay Webhook</td><td><code>https://qdrop.live/api/webhooks/billing</code></td></tr>
+    <tr><td>Privacy Policy</td><td><a href="https://qdrop.live/privacy">https://qdrop.live/privacy</a></td></tr>
+    <tr><td>Terms of Service</td><td><a href="https://qdrop.live/terms">https://qdrop.live/terms</a></td></tr>
+    <tr><td>Meta App Dashboard</td><td><a href="https://developers.facebook.com/apps/1109170791950034">developers.facebook.com/apps/1109170791950034</a></td></tr>
+    <tr><td>Resend Dashboard</td><td><a href="https://resend.com/domains">resend.com/domains</a></td></tr>
+    <tr><td>Google Cloud Console</td><td><a href="https://console.cloud.google.com">console.cloud.google.com</a> → Project: CrossPost</td></tr>
+  </table>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<section id="costs">
+  <h2><span class="icon">💰</span> Cost Breakdown</h2>
+
+  <h3>Current Monthly Cost (Personal Use, 2 IG Accounts)</h3>
+  <div class="card"><div class="card-body" style="font-size:24px;font-weight:800;color:var(--accent2)">$0 / month</div></div>
+
+  <h3>Zernio Pricing (the main cost driver)</h3>
+  <table>
+    <tr><th>Total Connected Accounts</th><th>Cost per Account/mo</th></tr>
+    <tr><td>1 – 2</td><td><span class="pill green">Free</span></td></tr>
+    <tr><td>3 – 10</td><td>$6 / account</td></tr>
+    <tr><td>11 – 100</td><td>$3 / account</td></tr>
+    <tr><td>101 – 2,000</td><td>$1 / account</td></tr>
+  </table>
+
+  <div class="alert warn"><span class="alert-icon">⚠</span> <strong>SaaS trap:</strong> Zernio's 2 free accounts are for your entire Zernio account, not per user. If 50 free users each connect 2 accounts = 100 Zernio accounts × $3 = $300/mo in Zernio fees from free users. <strong>Gate free users to 0 connected channels (trial only) or cap at a 7-day trial.</strong></div>
+
+  <h3>How to Reduce Cost to $0/account</h3>
+  <div class="card">
+    <div class="card-title">Replace Zernio with direct Meta + YouTube APIs</div>
+    <div class="card-body">
+      Meta Graph API (Instagram + Facebook) and YouTube Data API are free ($0/account). Only X/Twitter charges for API access.<br/><br/>
+      Steps: Create Meta App (done ✓) → Business Verification → App Review → swap <code>src/lib/social-api.ts</code>.<br/>
+      YouTube: Enable YouTube Data API v3 in Google Cloud → verify OAuth app → add scope <code>youtube.upload</code>.
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<section id="next">
+  <h2><span class="icon">🗒</span> What's Still To Do</h2>
+  <table>
+    <tr><th>Task</th><th>Priority</th><th>Notes</th></tr>
+    <tr><td>Google Cloud → Audience → Publish App</td><td><span class="pill red">High</span></td><td>Currently in test mode — only test users can sign in with Google</td></tr>
+    <tr><td>Meta Business Verification</td><td><span class="pill amber">Medium</span></td><td>Upload 1 doc (Udyam/GST/bank statement) in Meta → Security Center</td></tr>
+    <tr><td>Meta App Review</td><td><span class="pill amber">Medium</span></td><td>Submit screencast of connect + publish flow. Unlocks $0/account for Instagram/Facebook</td></tr>
+    <tr><td>YouTube OAuth App Verification</td><td><span class="pill amber">Medium</span></td><td>Google Cloud → Verification Center → add youtube.upload scope + screencast</td></tr>
+    <tr><td>Razorpay Live Keys</td><td><span class="pill amber">Medium</span></td><td>Currently on test keys. Switch to live keys when ready to charge real users</td></tr>
+    <tr><td>Gate free-tier account connections</td><td><span class="pill amber">Medium</span></td><td>Avoid Zernio fees from free users connecting accounts</td></tr>
+    <tr><td>Supabase SMTP Sender Name</td><td><span class="pill purple">Low</span></td><td>Set Sender Name to "QDrop" in Supabase SMTP Settings</td></tr>
+    <tr><td>DMARC policy tighten</td><td><span class="pill purple">Low</span></td><td>Change _dmarc from p=none to p=quarantine or p=reject after emails are confirmed working</td></tr>
+  </table>
+
+  <div class="progress-wrap" style="margin-top:16px">
+    <div class="progress-bar" style="width:75%"></div>
+  </div>
+  <p style="color:var(--muted);font-size:12px;margin-top:6px">~75% done — core product is live and working. Remaining = API review + billing go-live.</p>
+</section>
+
+</main>
+</div>
+
+<script>
+// Highlight active nav link on scroll
+const sections = document.querySelectorAll('section[id]');
+const navLinks = document.querySelectorAll('.nav-link[href^="#"]');
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      navLinks.forEach(a => a.classList.remove('active'));
+      const link = document.querySelector(`.nav-link[href="#${e.target.id}"]`);
+      if (link) link.classList.add('active');
+    }
+  });
+}, { rootMargin: '-20% 0px -70% 0px' });
+sections.forEach(s => observer.observe(s));
+</script>
+</body>
+</html>
