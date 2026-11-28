@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { ArrowRight, Check } from 'lucide-react';
+import { Logo } from '@/components/Logo';
 
 const FEATURES = [
   {
@@ -56,7 +57,7 @@ export default function HomePage() {
       {/* Nav */}
       <header className="border-b border-white/[0.06] sticky top-0 z-40 bg-[#0a0a0a]/90 backdrop-blur-sm">
         <div className="max-w-5xl mx-auto px-5 h-14 flex items-center justify-between">
-          <span className="text-sm font-semibold tracking-tight">QDrop</span>
+          <Logo />
           <nav className="hidden sm:flex items-center gap-7 text-[13px] text-zinc-400">
             <a href="#features" className="hover:text-white transition-colors">Features</a>
             <a href="#pricing" className="hover:text-white transition-colors">Pricing</a>
